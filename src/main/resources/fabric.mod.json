@@ -5,6 +5,7 @@
   "name": "MisterX",
   "authors": ["VoiceOfTimeGIT"],
   "environment": "*",
+  "mixins": [{"config": "misterx.client.mixins.json", "environment": "client"}],
   "entrypoints": {
     "main": ["io.github.voiceoftimegit.misterx.MisterX"],
     "client": ["io.github.voiceoftimegit.misterx.MisterXClient"]
