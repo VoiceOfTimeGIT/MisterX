@@ -27,6 +27,7 @@ public final class MisterXClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        StoryClock.register();
         new Story(this::scene);
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
             reset();

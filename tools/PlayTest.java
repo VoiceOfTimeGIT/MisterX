@@ -89,6 +89,9 @@ public class PlayTest implements FabricClientGameTest {
 
     public void runTest(ClientGameTestContext context) {
         c = context;
+        check(StoryClock.minutes(0) == 360 && StoryClock.minutes(6000) == 720
+            && StoryClock.minutes(17999) == 1439 && StoryClock.minutes(18000) == 0
+            && StoryClock.minutes(24000) == 360, "clock rollover");
         try (var world = c.worldBuilder().create()) {
             server = world.getServer();
             listen();
