@@ -1,5 +1,5 @@
 {
   "required": true,
   "package": "io.github.voiceoftimegit.misterx.mixin",
-  "client": ["ChatAccess"]
+  "client": ["ChatAccess", "DisplayAccess", "BlockAccess"]
 }

@@ -1,0 +1,109 @@
+package io.github.voiceoftimegit.misterx;
+
+import com.mojang.math.Transformation;
+import io.github.voiceoftimegit.misterx.mixin.BlockAccess;
+import io.github.voiceoftimegit.misterx.mixin.DisplayAccess;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.Display;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
+
+// Client-only displays have no AI, name plate or server-side collision.
+final class Watcher {
+    private final List<Display.BlockDisplay> parts = new ArrayList<>();
+    private Vec3 feet;
+    private int remaining;
+    private int gaze;
+
+    void start() {
+        clear();
+        remaining = 600;
+    }
+
+    private boolean visible(Minecraft mc, Vec3 point) {
+        return mc.level.clip(new ClipContext(mc.player.getEyePosition(), point,
+            ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, mc.player)).getType() == HitResult.Type.MISS;
+    }
+
+    void tick(Minecraft mc) {
+        if (remaining <= 0) return;
+        if (--remaining == 0) {
+            clear();
+            return;
+        }
+        if (parts.isEmpty()) {
+            if (remaining % 10 == 9) search(mc);
+            return;
+        }
+        Vec3 target = feet.add(0, 1.45, 0);
+        Vec3 direction = target.subtract(mc.player.getEyePosition());
+        if (parts.getFirst().level() != mc.level || direction.length() < 12 || direction.length() > 65) {
+            clear();
+            return;
+        }
+        boolean looking = mc.player.getViewVector(1).dot(direction.normalize()) > .9986 && visible(mc, target);
+        gaze = looking ? gaze + 1 : 0;
+        if (gaze >= 20) clear();
+    }
+
+    private void search(Minecraft mc) {
+        var player = mc.player;
+        for (int i = 0; i < 16; i++) {
+            float offset = (i % 2 == 0 ? 1 : -1) * (10 + i * 2);
+            Vec3 point = player.position().add(Vec3.directionFromRotation(0, player.getYRot()+offset)
+                .scale(36 + player.getRandom().nextInt(13)));
+            BlockPos column = BlockPos.containing(point);
+            if (!mc.level.hasChunkAt(column)) continue;
+            int y = mc.level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column.getX(), column.getZ());
+            BlockPos base = new BlockPos(column.getX(), y, column.getZ());
+            Vec3 center = Vec3.atBottomCenterOf(base);
+            if (Math.abs(y-player.getY()) > 10 || !mc.level.getBlockState(base.below()).isSolid()
+                    || !mc.level.isEmptyBlock(base) || !mc.level.isEmptyBlock(base.above())
+                    || !visible(mc, center.add(0, 1.45, 0))) continue;
+            feet = center;
+            float yaw = (float) Math.toDegrees(Math.atan2(center.x-player.getX(), player.getZ()-center.z));
+            part(mc.level, yaw, 0, 1.65f, .45f, .46f, .44f);
+            part(mc.level, yaw, 0, .8f, .46f, .86f, .25f);
+            for (int side : new int[] {-1, 1}) {
+                part(mc.level, yaw, side*.315f, .61f, .16f, 1.02f, .21f);
+                part(mc.level, yaw, side*.13f, 0, .21f, .81f, .23f);
+            }
+            return;
+        }
+    }
+
+    private void part(ClientLevel level, float yaw, float x, float y, float w, float h, float d) {
+        var block = new Display.BlockDisplay(EntityTypes.BLOCK_DISPLAY, level);
+        int id = -10000;
+        while (level.getEntity(id) != null) id--;
+        block.setId(id);
+        block.setPos(feet);
+        block.setYRot(yaw);
+        block.setOldPosAndRot();
+        ((BlockAccess) block).misterx$block(Blocks.CONCRETE.black().defaultBlockState());
+        ((DisplayAccess) block).misterx$transform(new Transformation(
+            new Vector3f(x-w/2, y, -d/2), null, new Vector3f(w, h, d), null));
+        level.addEntity(block);
+        parts.add(block);
+    }
+
+    void clear() {
+        for (var part : parts) {
+            if (part.level() instanceof ClientLevel level && level.getEntity(part.getId()) == part) {
+                level.removeEntity(part.getId(), Entity.RemovalReason.DISCARDED);
+            }
+        }
+        parts.clear();
+        remaining = gaze = 0;
+    }
+}

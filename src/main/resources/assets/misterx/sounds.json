@@ -1,0 +1,67 @@
+{
+  "distant_whisper": {
+    "sounds": [
+      "misterx:distant_whisper"
+    ]
+  },
+  "reverse_whisper": {
+    "sounds": [
+      "misterx:reverse_whisper"
+    ]
+  },
+  "breathing": {
+    "sounds": [
+      "misterx:breathing"
+    ]
+  },
+  "presence_1": {
+    "sounds": [
+      "misterx:presence_1"
+    ]
+  },
+  "presence_2": {
+    "sounds": [
+      "misterx:presence_2"
+    ]
+  },
+  "presence_3": {
+    "sounds": [
+      "misterx:presence_3"
+    ]
+  },
+  "presence_4": {
+    "sounds": [
+      "misterx:presence_4"
+    ]
+  },
+  "presence_5": {
+    "sounds": [
+      "misterx:presence_5"
+    ]
+  },
+  "dark_ambience": {
+    "sounds": [
+      "misterx:dark_ambience"
+    ]
+  },
+  "tension": {
+    "sounds": [
+      "misterx:tension"
+    ]
+  },
+  "distant_echo": {
+    "sounds": [
+      "misterx:distant_echo"
+    ]
+  },
+  "distorted_echo": {
+    "sounds": [
+      "misterx:distorted_echo"
+    ]
+  },
+  "knock": {
+    "sounds": [
+      "misterx:knock"
+    ]
+  }
+}

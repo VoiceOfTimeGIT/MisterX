@@ -16,15 +16,21 @@ import net.minecraft.sounds.SoundSource;
 
 public final class MisterXClient implements ClientModInitializer {
     private static final int SECOND = 20;
-    private static final long FIRST_NOON = 6000;
-    private boolean awaitingNoon;
+    private final Watcher watcher = new Watcher();
+    private final Haunting audio = new Haunting();
+    private Component greeting;
+    private int greetingDelay;
     private Component announcement;
     private int maskDelay;
     private int demoTick;
 
     @Override
     public void onInitializeClient() {
-        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> reset());
+        new Story(this::scene);
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
+            reset();
+            client.getSoundManager().addListener(audio);
+        });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> reset());
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registry) ->
@@ -40,7 +46,10 @@ public final class MisterXClient implements ClientModInitializer {
     }
 
     private void reset() {
-        awaitingNoon = false;
+        Minecraft.getInstance().getSoundManager().removeListener(audio);
+        audio.reset();
+        watcher.clear();
+        greeting = null;
         announcement = null;
         demoTick = -1;
     }
@@ -69,19 +78,47 @@ public final class MisterXClient implements ClientModInitializer {
         announcement = null;
     }
 
+    private void scene(Story.Cue cue) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || mc.player == null) return;
+        switch (cue) {
+            case JOIN -> announce(mc);
+            case ACTIVITY -> audio.activity();
+            case WATCHER -> {
+                watcher.start();
+                audio.presence();
+            }
+            case SILENCE -> audio.silence();
+            case DOOR -> audio.door();
+            case WAKE -> {
+                mc.player.sendOverlayMessage(Component.literal("Ви не можете заснути, поруч хтось є."));
+                audio.footsteps(true);
+            }
+            case GREETING -> {
+                greeting = Component.literal("<")
+                    .append(Component.literal("???????").withStyle(ChatFormatting.OBFUSCATED))
+                    .append("> Привіт...");
+                mc.gui.hud.getChat().addClientSystemMessage(greeting);
+                greetingDelay = 60;
+            }
+            case LEAVE -> mc.player.sendSystemMessage(Component.literal("MisterX left the game")
+                .withStyle(ChatFormatting.YELLOW));
+            case PRESENCE -> audio.presence();
+        }
+    }
+
     private void tick(Minecraft client) {
         LocalPlayer player = client.player;
         if (player == null || client.level == null || client.isPaused()) return;
 
         if (announcement != null && --maskDelay == 0) maskName(client);
 
-        // Ignore the unsynchronized zero on join and worlds already past day one.
-        long age = client.level.getGameTime();
-        if (age > 0 && age < FIRST_NOON) {
-            awaitingNoon = true;
-        } else if (awaitingNoon && age >= FIRST_NOON) {
-            awaitingNoon = false;
-            announce(client);
+        audio.tick();
+        watcher.tick(client);
+        if (greeting != null && --greetingDelay == 0) {
+            var chat = (ChatAccess) client.gui.hud.getChat();
+            if (chat.misterx$messages().removeIf(line -> line.content() == greeting)) chat.misterx$refresh();
+            greeting = null;
         }
 
         if (demoTick < 0) return;
