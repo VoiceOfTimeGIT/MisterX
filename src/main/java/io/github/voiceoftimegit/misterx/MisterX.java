@@ -10,6 +10,7 @@ public final class MisterX implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        Hospital.register();
         LOGGER.info("MisterX initialized");
     }
 }

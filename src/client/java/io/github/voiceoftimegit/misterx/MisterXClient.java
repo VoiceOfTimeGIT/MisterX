@@ -37,6 +37,24 @@ public final class MisterXClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registry) ->
             dispatcher.register(ClientCommands.literal("misterx")
+                .then(ClientCommands.literal("hospital").executes(context -> {
+                    Minecraft mc = Minecraft.getInstance();
+                    var server = mc.getSingleplayerServer();
+                    if (server == null) {
+                        context.getSource().sendFeedback(Component.literal("Доступно в одиночній грі."));
+                        return 0;
+                    }
+                    server.execute(() -> {
+                        String message = Hospital.entrance(server)
+                            .map(pos -> "Вхід до лікарні (Верхній світ): " + pos.toShortString())
+                            .orElse("Лікарню не знайдено. Створи новий світ із модом.");
+                        mc.execute(() -> {
+                            if (mc.player != null && mc.getSingleplayerServer() == server)
+                                mc.player.sendSystemMessage(Component.literal(message));
+                        });
+                    });
+                    return 1;
+                }))
                 .then(ClientCommands.literal("test").executes(context -> {
                     announce(Minecraft.getInstance());
                     return 1;
