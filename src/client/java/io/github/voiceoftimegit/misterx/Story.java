@@ -43,6 +43,11 @@ final class Story {
 
         var storage = server.getCommandStorage();
         CompoundTag state = storage.get(KEY);
+        long greetingAt = state.getLongOr("greetingAt", Long.MAX_VALUE);
+        if (level.getGameTime() >= greetingAt && !state.getBooleanOr("greeting", false)) {
+            state.remove("greetingAt");
+            mark(server, state, "greeting", Cue.GREETING);
+        }
         int day = (int) (time / 24000);
         if (day > 0) {
             // Sleeping can advance the clock straight past the departure.
@@ -78,6 +83,9 @@ final class Story {
             } else if (!state.getBooleanOr("woken", false) && player.getSleepTimer() >= 65) {
                 player.stopSleepInBed(true, true);
                 state.putLong("blockedUntil", now + 500);
+                if (!state.getBooleanOr("greeting", false)) {
+                    state.putLong("greetingAt", now + 60);
+                }
                 mark(server, state, "woken", Cue.WAKE);
             }
         }

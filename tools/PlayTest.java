@@ -116,7 +116,9 @@ public class PlayTest implements FabricClientGameTest {
                 mc.player.setYRot((float)Math.toDegrees(Math.atan2(-vector.x,vector.z)));
                 mc.player.setXRot((float)-Math.toDegrees(Math.atan2(vector.y, vector.horizontalDistance())));
             });
-            c.waitTicks(25);
+            c.waitTicks(22);
+            c.runOnClient(mc -> check(parts(mc).size()==6,"longer gaze"));
+            c.waitTicks(24);
             c.runOnClient(mc -> check(parts(mc).isEmpty(),"gaze"));
             check(heard.contains("misterx:presence_1"),"signature");
             time(13000);
@@ -142,6 +144,28 @@ public class PlayTest implements FabricClientGameTest {
                 time(day*24000+11100);
                 check(heard.contains("misterx:presence_"+(day+1)), "signature "+(day+1));
             }
+            c.runOnClient(mc -> {
+                mc.player.setXRot(0);
+                mc.player.connection.sendCommand("misterx shadow");
+            });
+            c.waitTicks(55);
+            c.runOnClient(mc -> {
+                var shadow = parts(mc);
+                check(shadow.size()==6 && shadow.getFirst().distanceTo(mc.player)<15, "shadow command");
+            });
+            System.out.println("SHADOW_IMAGE " + c.takeScreenshot("shadow"));
+            c.waitTicks(155);
+            c.runOnClient(mc -> {
+                check(parts(mc).isEmpty(), "preview expires");
+                mc.gui.hud.getChat().clearMessages(false);
+                mc.player.connection.sendCommand("misterx story");
+            });
+            c.waitTicks(12);
+            c.runOnClient(mc -> check(chat(mc,"MisterX joined"),"story command"));
+            c.waitTicks(730);
+            c.runOnClient(mc -> check(chat(mc,"Привіт..."),"preview greeting"));
+            c.waitTicks(70);
+            c.runOnClient(mc -> check(!chat(mc,"Привіт...") && chat(mc,"MisterX left"),"preview end"));
             c.runOnClient(mc -> mc.getSoundManager().removeListener(listener));
         }
         try (var world = c.worldBuilder().create()) {
@@ -182,6 +206,13 @@ public class PlayTest implements FabricClientGameTest {
             check(heard.stream().filter(s->s.endsWith("gravel.step")).count()==6,"retreat");
             c.waitTicks(8);
             server.runOnServer(s -> check(!s.overworld().players().getFirst().isSleeping(),"sleep blocked"));
+            c.runOnClient(mc -> check(!chat(mc,"Привіт..."),"wake delay"));
+            c.waitTicks(42);
+            c.runOnClient(mc -> check(chat(mc,"Привіт..."),"wake greeting"));
+            c.waitTicks(52);
+            c.runOnClient(mc -> check(!chat(mc,"Привіт..."),"wake greeting gone"));
+            time(18000);
+            c.runOnClient(mc -> check(!chat(mc,"Привіт..."),"no duplicate at midnight"));
             server.waitFor(s -> s.overworld().getGameTime() >= s.getCommandStorage()
                 .get(Identifier.parse("misterx:story")).getLongOr("blockedUntil",0L), 750);
             sleep(bed);

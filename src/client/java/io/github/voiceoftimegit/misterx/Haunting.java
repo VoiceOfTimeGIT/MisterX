@@ -47,6 +47,13 @@ final class Haunting implements SoundEventListener {
         queue.add(new Effect(ticks+delay, id, pos, volume, flee));
     }
 
+    void previewActivity() {
+        Vec3 pos = offset(7, 145);
+        add(0, "block.wood.break", pos, .86f, true);
+        add(10, "misterx:distant_whisper", pos, .48f, true);
+        add(50, "block.wood.break", offset(6, 200), .8f, true);
+    }
+
     void activity() {
         var actions = new ArrayList<>(List.of(ACTIONS));
         java.util.Collections.shuffle(actions, random);

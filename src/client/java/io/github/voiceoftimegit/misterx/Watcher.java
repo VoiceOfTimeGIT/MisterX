@@ -25,9 +25,12 @@ final class Watcher {
     private int remaining;
     private int gaze;
 
-    void start() {
+    private boolean preview;
+
+    void start(boolean preview) {
         clear();
-        remaining = 600;
+        this.preview = preview;
+        remaining = preview ? 200 : 600;
     }
 
     private boolean visible(Minecraft mc, Vec3 point) {
@@ -38,6 +41,10 @@ final class Watcher {
     void tick(Minecraft mc) {
         if (remaining <= 0) return;
         if (--remaining == 0) {
+            if (preview && parts.isEmpty()) {
+                mc.player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                    "Немає вільного місця для силуету. Спробуй на відкритій місцевості."));
+            }
             clear();
             return;
         }
@@ -47,36 +54,38 @@ final class Watcher {
         }
         Vec3 target = feet.add(0, 1.45, 0);
         Vec3 direction = target.subtract(mc.player.getEyePosition());
-        if (parts.getFirst().level() != mc.level || direction.length() < 12 || direction.length() > 65) {
+        if (parts.getFirst().level() != mc.level || direction.length() < 4 || direction.length() > 65) {
             clear();
             return;
         }
         boolean looking = mc.player.getViewVector(1).dot(direction.normalize()) > .9986 && visible(mc, target);
         gaze = looking ? gaze + 1 : 0;
-        if (gaze >= 20) clear();
+        if (!preview && gaze >= 40) clear();
     }
 
     private void search(Minecraft mc) {
         var player = mc.player;
         for (int i = 0; i < 16; i++) {
-            float offset = (i % 2 == 0 ? 1 : -1) * (10 + i * 2);
+            float offset = (i % 2 == 0 ? 1 : -1) * (preview ? i : 6 + i);
             Vec3 point = player.position().add(Vec3.directionFromRotation(0, player.getYRot()+offset)
-                .scale(36 + player.getRandom().nextInt(13)));
+                .scale(preview ? 10 + i % 4 : 18 + player.getRandom().nextInt(7)));
             BlockPos column = BlockPos.containing(point);
             if (!mc.level.hasChunkAt(column)) continue;
             int y = mc.level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column.getX(), column.getZ());
             BlockPos base = new BlockPos(column.getX(), y, column.getZ());
             Vec3 center = Vec3.atBottomCenterOf(base);
-            if (Math.abs(y-player.getY()) > 10 || !mc.level.getBlockState(base.below()).isSolid()
+            if (Math.abs(y-player.getY()) > 5 || !mc.level.getBlockState(base.below()).isSolid()
                     || !mc.level.isEmptyBlock(base) || !mc.level.isEmptyBlock(base.above())
-                    || !visible(mc, center.add(0, 1.45, 0))) continue;
+                    || !mc.level.isEmptyBlock(base.above(2))
+                    || !visible(mc, center.add(0, 1.45, 0)) || !visible(mc, center.add(0, .65, 0))) continue;
             feet = center;
+            remaining = preview ? 200 : 600;
             float yaw = (float) Math.toDegrees(Math.atan2(center.x-player.getX(), player.getZ()-center.z));
-            part(mc.level, yaw, 0, 1.65f, .45f, .46f, .44f);
-            part(mc.level, yaw, 0, .8f, .46f, .86f, .25f);
+            part(mc.level, yaw, 0, 1.88f, .54f, .54f, .5f);
+            part(mc.level, yaw, 0, .92f, .54f, .97f, .3f);
             for (int side : new int[] {-1, 1}) {
-                part(mc.level, yaw, side*.315f, .61f, .16f, 1.02f, .21f);
-                part(mc.level, yaw, side*.13f, 0, .21f, .81f, .23f);
+                part(mc.level, yaw, side*.36f, .66f, .19f, 1.2f, .25f);
+                part(mc.level, yaw, side*.15f, 0, .24f, .93f, .26f);
             }
             return;
         }

@@ -23,6 +23,7 @@ public final class MisterXClient implements ClientModInitializer {
     private Component announcement;
     private int maskDelay;
     private int demoTick;
+    private int previewTick;
 
     @Override
     public void onInitializeClient() {
@@ -39,6 +40,15 @@ public final class MisterXClient implements ClientModInitializer {
                     announce(Minecraft.getInstance());
                     return 1;
                 }))
+                .then(ClientCommands.literal("story").executes(context -> {
+                    if (previewTick < 0) previewTick = 0;
+                    return 1;
+                }))
+                .then(ClientCommands.literal("shadow").executes(context -> {
+                    watcher.start(true);
+                    audio.presence();
+                    return 1;
+                }))
                 .then(ClientCommands.literal("demo").executes(context -> {
                     demoTick = 0;
                     return 1;
@@ -51,6 +61,7 @@ public final class MisterXClient implements ClientModInitializer {
         watcher.clear();
         greeting = null;
         announcement = null;
+        previewTick = -1;
         demoTick = -1;
     }
 
@@ -85,7 +96,7 @@ public final class MisterXClient implements ClientModInitializer {
             case JOIN -> announce(mc);
             case ACTIVITY -> audio.activity();
             case WATCHER -> {
-                watcher.start();
+                watcher.start(false);
                 audio.presence();
             }
             case SILENCE -> audio.silence();
@@ -95,6 +106,7 @@ public final class MisterXClient implements ClientModInitializer {
                 audio.footsteps(true);
             }
             case GREETING -> {
+                if (greeting != null) return;
                 greeting = Component.literal("<")
                     .append(Component.literal("???????").withStyle(ChatFormatting.OBFUSCATED))
                     .append("> Привіт...");
@@ -104,6 +116,23 @@ public final class MisterXClient implements ClientModInitializer {
             case LEAVE -> mc.player.sendSystemMessage(Component.literal("MisterX left the game")
                 .withStyle(ChatFormatting.YELLOW));
             case PRESENCE -> audio.presence();
+        }
+    }
+
+    // Client-only preview: never advance the world clock or touch saved story flags.
+    private void preview() {
+        switch (previewTick++) {
+            case 0 -> scene(Story.Cue.JOIN);
+            case 60 -> audio.previewActivity();
+            case 140 -> scene(Story.Cue.WATCHER);
+            case 240 -> scene(Story.Cue.SILENCE);
+            case 540 -> scene(Story.Cue.DOOR);
+            case 660 -> scene(Story.Cue.WAKE);
+            case 720 -> scene(Story.Cue.GREETING);
+            case 800 -> {
+                scene(Story.Cue.LEAVE);
+                previewTick = -1;
+            }
         }
     }
 
@@ -121,6 +150,7 @@ public final class MisterXClient implements ClientModInitializer {
             greeting = null;
         }
 
+        if (previewTick >= 0) preview();
         if (demoTick < 0) return;
         demoTick++;
         if (demoTick == 1) {
