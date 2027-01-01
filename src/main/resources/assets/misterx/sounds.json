@@ -188,5 +188,10 @@
     "sounds": [
       "misterx:siren"
     ]
+  },
+  "telephone_o": {
+    "sounds": [
+      "misterx:telephone_o"
+    ]
   }
 }
