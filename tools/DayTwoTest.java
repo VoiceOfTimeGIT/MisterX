@@ -115,8 +115,19 @@ public class DayTwoTest implements FabricClientGameTest {
                 }
                 check(chat(mc,"ЗАМОВКНИ."),"midnight");
             });
+            var sounds=new java.util.concurrent.CopyOnWriteArrayList<String>();
+            c.runOnClient(mc->mc.getSoundManager().addListener((sound,event,range,relative)->
+                sounds.add(sound.getIdentifier().toString())));
+            time(42800);
+            System.out.println(c.takeScreenshot("peek"));
+            flag("peek");
             time(43000);
-            c.waitTicks(112);
+            c.waitTicks(33);
+            System.out.println(c.takeScreenshot("lunge"));
+            c.waitTicks(80);
+            flag("lunge");
+            for (String sound:java.util.List.of("scratch","gasp"))
+                check(java.util.Collections.frequency(sounds,"misterx:"+sound)==1,sound);
             flag("caught");
             time(45000);
             flag("sorry");

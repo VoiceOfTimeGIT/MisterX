@@ -18,6 +18,7 @@ final class Scenes {
     private final Minecraft mc=Minecraft.getInstance();
     BlockPos door;
     private int ticks,typed,distance,flash,blackout,gaze,fatherTime,alarm,arrival;
+    private int peek, lunge;
     private String objective="";
     private boolean inside,guide,ringing,chase,chessStarted,choiceMade;
     private Vec3 eyes,pursuer;
@@ -34,6 +35,7 @@ final class Scenes {
         eyes=pursuer=null;
         objective="";
         inside=guide=ringing=chase=chessStarted=choiceMade=false;
+        peek=lunge=0;
         ticks=typed=flash=blackout=gaze=fatherTime=alarm=arrival=SecondDay.frozen=SecondDay.glitch=0;
     }
 
@@ -46,6 +48,8 @@ final class Scenes {
             hunter.clear();
             pursuer=null;
         }
+        if (!inside || chase) peek=0;
+        if (!chase) lunge=0;
         this.chase=chase;
         if (!goal.equals(objective)) {
             objective=goal;
@@ -132,6 +136,8 @@ final class Scenes {
                 gaze=0;
             }
             case "midnight" -> midnight();
+            case "peek" -> { peek=12; sound("scratch"); }
+            case "lunge" -> { lunge=10; sound("gasp"); }
             case "escape" -> { flash=50; sound("alarm"); }
             case "sorry" -> {
                 Voice.X.say("Вибач...");
@@ -242,6 +248,8 @@ final class Scenes {
         if (blackout>0) blackout--;
         if (flash>0) flash--;
         if (arrival>0) arrival--;
+        if (peek>0) peek--;
+        if (lunge>0) lunge--;
         queue.removeIf(cue->{
             if (cue.due()>ticks) return false;
             cue.action().run();
@@ -253,6 +261,43 @@ final class Scenes {
         if (inside && ticks%250==0) sound("dark_ambience");
         if (ringing && inside && ticks%125==0) Reader.sound("incident_4",Vec3.atCenterOf(door.offset(-10,1,4)));
     }
+
+    // Draw inward from the edge. Keep the crosshair and escape route visible.
+    private void drawFace(GuiGraphicsExtractor g,int w,int h) {
+        boolean right=lunge>0;
+        int left=right?lunge:peek;
+        int scale=Math.max(1,Math.min(h/32,w/58));
+        int slide=Math.max(0,4-left)*5;
+        if (!right) slide+=7;
+        for (int row=0;row<FACE.length;row++) {
+            String line=FACE[row];
+            for (int i=0;i<line.length();i++) {
+                int color=switch(line.charAt(i)) {
+                    case '#' -> 0xff080609;
+                    case '+' -> 0xff30252c;
+                    case 'o' -> 0xfff6e5be;
+                    case 'x' -> 0xffbc4338;
+                    case 'v' -> right?0xffc1aa92:0xff080609;
+                    default -> 0;
+                };
+                if (color==0) continue;
+                int offset=(i-slide)*scale;
+                int x=right?w-offset-scale:offset;
+                int y=h/2+(row-10)*scale;
+                g.fill(x,y,x+scale,y+scale,color);
+            }
+        }
+    }
+
+    private static final String[] FACE={
+        "######++++", "##########++", "############++", "##############+",
+        "##+++##########+", "######++###++++#", "################+",
+        "##ooo######oooo#+", "##oxo#######oxo##", "###+#########+##+",
+        "####+####+######", "########++#####+", "##v###########v#",
+        "###vv######vvv#", "####vvvvvvvv##+", "#####xxxx###++",
+        "######vvv###+", "###########+", "########++", "######",
+        "########+", "##########++", "##############++", "#################++"
+    };
 
     void draw(GuiGraphicsExtractor g) {
         if (door==null || mc.level==null) return;
@@ -270,6 +315,7 @@ final class Scenes {
                 }
             }
         }
+        if (peek>0 || lunge>0) drawFace(g,w,h);
         if (arrival>0) {
             String text="ЛІКАРНЯ №29 • Психіатричне відділення";
             g.text(mc.font,text,(w-mc.font.width(text))/2,h/3,0xffebdfcf);

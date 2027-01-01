@@ -183,13 +183,19 @@ final class SecondDay {
             if (t>=38000) once.accept("ring");
             if (t>=40000 && t<42000 && inside) once.accept("father");
             if (t>=42000 && t<43000) once.accept("midnight");
-            if (t>=43000 && t<45000 && inside) once.accept("escape");
+            if (inside && t>=42800 && t<42960 && !has(state,"escape"))
+                once.accept("peek");
             if (t>=45000) once.accept("sorry");
         }
         if (!second && t<50000) once.accept("dawn");
         // A late arrival can still answer the telephone after the second night.
         if (!second && inside) once.accept("ring");
         boolean chase=night && inside && t>=43000 && t<45000 && !has(state,"caught");
+        if (chase) {
+            once.accept("escape");
+            if (!state.contains("chaseStart")) state.putLong("chaseStart",level.getGameTime());
+            if (level.getGameTime()-state.getLongOr("chaseStart",0)>=35) once.accept("lunge");
+        } else state.remove("chaseStart");
         boolean ringing=has(state,"ring")&&!has(state,"call");
         var phone=entrance.offset(-10,1,4);
         if (distance<40 && level.hasChunkAt(phone)) {
