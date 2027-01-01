@@ -193,5 +193,30 @@
     "sounds": [
       "misterx:telephone_o"
     ]
+  },
+  "grip": {
+    "sounds": [
+      "misterx:grip"
+    ]
+  },
+  "vigil": {
+    "sounds": [
+      "misterx:vigil"
+    ]
+  },
+  "fit": {
+    "sounds": [
+      "misterx:fit"
+    ]
+  },
+  "rupture": {
+    "sounds": [
+      "misterx:rupture"
+    ]
+  },
+  "three": {
+    "sounds": [
+      "misterx:three"
+    ]
   }
 }

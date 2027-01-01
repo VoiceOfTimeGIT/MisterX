@@ -26,7 +26,9 @@ final class Finale {
         BossEvent.BossBarColor.PURPLE,BossEvent.BossBarOverlay.PROGRESS);
     private final Map<UUID,Integer> hits=new HashMap<>();
     private IronGolem body;
-    private int step,cycle;
+    private int step,cycle,move=-1;
+    private final Nightmare attacks=new Nightmare();
+    private boolean exhausted() { return move==2 && step>=110; }
     private Vec3 aim=Vec3.ZERO;
 
     private static BlockPos pos(CompoundTag d,String k) { return BlockPos.of(d.getLongOr(k,0)); }
@@ -53,7 +55,7 @@ final class Finale {
 
     Finale() {
         ServerTickEvents.END_SERVER_TICK.register(this::tick);
-        ServerLifecycleEvents.SERVER_STOPPED.register(s->{ body=null; bar.removeAllPlayers(); hits.clear(); step=cycle=0; });
+        ServerLifecycleEvents.SERVER_STOPPED.register(s->{ body=null; attacks.reset(); move=-1; bar.removeAllPlayers(); hits.clear(); step=cycle=0; });
         UseBlockCallback.EVENT.register((player,l,h,hit)->{
             if(!(player instanceof ServerPlayer p)||p.isSpectator()||!p.isAlive()||l.getOverworldClockTime()<108000) return InteractionResult.PASS;
             var s=p.level().getServer();
@@ -83,6 +85,13 @@ final class Finale {
         UseItemCallback.EVENT.register((p,l,h)->use(p,h));
         UseEntityCallback.EVENT.register((p,l,h,e,hit)->e==body?use(p,h):InteractionResult.PASS);
         ServerLivingEntityEvents.ALLOW_DAMAGE.register((e,source,amount)->{
+            if(e instanceof Nightmare.Target t) {
+                if(source.getEntity() instanceof ServerPlayer p && inside(p.level().getServer().getCommandStorage().get(KEY),p)) {
+                    boolean arrow=source.getDirectEntity() instanceof net.minecraft.world.entity.projectile.arrow.AbstractArrow;
+                    if(attacks.breakTarget(t,p,arrow)) Link.all(p.level().getServer(),"5/shatter");
+                }
+                return false;
+            }
             if(!(e instanceof IronGolem)||!e.entityTags().contains(MARK)) return true;
             if(e==body && source.getEntity() instanceof ServerPlayer p && amount>0) {
                 var s=p.level().getServer();
@@ -90,7 +99,7 @@ final class Finale {
                 int now=s.getTickCount();
                 if(inside(d,p)&&now-hits.getOrDefault(p.getUUID(),-20)>=9 && phase(d)<4) {
                     hits.put(p.getUUID(),now);
-                    damage(s,d,Math.min(amount,45)*(d.contains("serum")?2:1));
+                    damage(s,d,Math.min(amount,45)*(d.contains("serum")?2:1)*(exhausted()?1.5f:1));
                     s.getCommandStorage().set(KEY,d);
                 }
             }
@@ -111,6 +120,9 @@ final class Finale {
             Link.all(s,"5/serum");
         } else if(f>=1&&f<=3&&stack.is(f==1?Archive.KING:f==2?Archive.BLACK:Archive.MEMORY)&&!d.contains("used"+f)) {
             d.putBoolean("used"+f,true);
+            attacks.clear();
+            move=-1;
+            d.remove("ultimateAge");
             step=-120;
             Link.all(s,"5/break"+f);
         } else return InteractionResult.PASS;
@@ -125,7 +137,7 @@ final class Finale {
         if(hp<=(f==1?max/2:0)) {
             hp=f==1?max/2:f==2?max:0;
             d.putInt("phase",++f);
-            cycle=0; step=-35;
+            attacks.reset(); move=-1; cycle=0; step=-35; d.remove("ultimateAge");
             if(f==4) {
                 body.discard(); body=null; bar.removeAllPlayers();
                 d.putLong("end",s.overworld().getGameTime());
@@ -183,7 +195,7 @@ final class Finale {
                 for(var p:party) FourthDay.warp(p,door.offset(0,0,3));
             }
         } else if(!party.isEmpty()) fight(s,d,party);
-        else if(body!=null) { body.discard(); body=null; step=0; }
+        else if(body!=null) { attacks.clear(); move=-1; body.discard(); body=null; step=0; }
         if(!old.equals(d)) store.set(KEY,d);
     }
 
@@ -200,7 +212,7 @@ final class Finale {
                 body.getAttribute(Attributes.SCALE).setBaseValue(2.3);
                 body.setPos(center); l.addFreshEntity(body);
             }
-            step=0;
+            attacks.clear(); move=-1; step=0;
         }
         if(!body.isInvisible()) body.addEffect(new net.minecraft.world.effect.MobEffectInstance(
             net.minecraft.world.effect.MobEffects.INVISIBILITY,-1,0,false,false,false));
@@ -214,12 +226,35 @@ final class Finale {
         bar.setProgress(hp/max);
         var target=party.get(Math.floorMod(cycle,party.size()));
         var delta=target.position().subtract(body.position()).multiply(1,0,1);
-        int move=cycle%2;
+        var origin=pos(d,"arena");
+        if(f==3 && step>=0 && hp<=max*.3f && !d.contains("ultimate")) {
+            d.putBoolean("ultimate",true);
+            d.putInt("ultimateAge",0);
+            attacks.clear();
+        }
+        if(d.contains("ultimateAge")) {
+            move=3;
+            step=d.getIntOr("ultimateAge",0);
+            if(step>=(weak?140:300)) {
+                d.remove("ultimateAge");
+                move=-1; step=-20;
+            }
+        }
+        if(step==0 && move!=3) move=attacks.draw();
+        if(move==2) {
+            switch(f) {
+                case 1 -> attacks.hands(l,party,target,origin,body,d,step);
+                case 2 -> attacks.eyes(l,party,origin,body,step);
+                case 3 -> attacks.fissures(l,party,origin,body,step,weak?.5f:1);
+            }
+        }
+        bar.setDarkenScreen(move==3);
+        if(move==3) attacks.trinity(party,origin,body,step,weak);
         if(step<=0||step>65) aim=delta.normalize();
         if(step==0) {
             for(var p:party) send(p,"warn"+f+move,p.blockPosition());
         }
-        if(step>70&&delta.length()>2.6) {
+        if(move<2&&step>70&&delta.length()>2.6) {
             var next=body.position().add(aim.scale(.095));
             if(next.distanceTo(center)<14) body.setPos(next);
         }
@@ -230,7 +265,7 @@ final class Finale {
         body.setYRot((float)Math.toDegrees(Math.atan2(-aim.x,aim.z)));
         for(var p:party) {
             bar.addPlayer(p);
-            if(step%2==0) send(p,"b"+f+move,new BlockPos(body.getId(),step,(int)body.getYRot()));
+            if(step%2==0) send(p,"b"+f+Math.max(0,move),new BlockPos(body.getId(),step,(int)body.getYRot()));
             double range=p.distanceTo(body);
             boolean hit=false;
             if(f==1 && move==0) hit=step==40 && range<7;
@@ -241,7 +276,11 @@ final class Finale {
             if(f==3 && move==1) hit=step>=40&&step<=70&&Math.abs(range-(step-40)*.65)<.55&&p.onGround();
             if(hit) p.hurtServer(l,l.damageSources().mobAttack(body),(weak?.5f:1)*(f==3&&move==0?5:9));
         }
-        if(++step>=110) { step=0; cycle++; }
+        if(move==3) d.putInt("ultimateAge",++step);
+        else if(++step>=(move==2 && f==3?190:110)) {
+            attacks.clear();
+            step=0; cycle++;
+        }
         if(weak&&s.getTickCount()%20==0&&hp>1) damage(s,d,Math.min(7,hp-1));
     }
 }

@@ -32,6 +32,7 @@ final class Scenes {
 
     void reset() {
         trinity.clear();
+        eclipse=0;
         queue.clear();
         resetFourth();
         resetThird();
@@ -216,6 +217,7 @@ final class Scenes {
         tickThird();
         tickFourth();
         trinity.tick(mc);
+        if(eclipse>0) eclipse--;
         typed++;
         if (SecondDay.glitch>0) SecondDay.glitch--;
         if (SecondDay.frozen>0) SecondDay.frozen--;
@@ -257,6 +259,7 @@ final class Scenes {
     void draw(GuiGraphicsExtractor g) {
         if (door==null || mc.level==null) return;
         int w=g.guiWidth(), h=g.guiHeight();
+        if(eclipse>0) g.fill(0,0,w,h,0x4802000c);
         long t=mc.level.getOverworldClockTime();
         boolean night=t%24000>=12000;
         if (!inside && distance<75 && t>=26000 && t<48000) g.fill(0,0,w,h,0x24a3aab0);
@@ -724,11 +727,17 @@ final class Scenes {
             g.text(mc.font,label,x,h/2-7,0xffffded0);
         }
     }
+    private int eclipse;
     private final Trinity trinity=new Trinity();
     void fifth(String cue,BlockPos at) {
-        if(cue.matches("b[123][01]")) { trinity.update(cue,at); return; }
+        if(cue.contains("/")) { trinity.effect(cue,at); return; }
+        if(cue.matches("b[123][0-3]")) { trinity.update(cue,at); if(cue.equals("b33")) eclipse=7; return; }
         if(cue.startsWith("warn")) {
             String warning=switch(cue) {
+                case "warn12" -> { Voice.M.say("Я краще знаю, що для тебе добре."); sound("grip"); yield "Руки • тікай від захвату!"; }
+                case "warn22" -> { Voice.O.say("Від мене нічого не приховаєш."); sound("vigil"); yield "Збий очі стрілами або відвернись!"; }
+                case "warn32" -> { Voice.X.say("ПЕРЕСТАНЬТЕ СМІЯТИСЯ З МЕНЕ!"); sound("classroom"); sound("fit"); yield "Тріщини • рухайся!"; }
+                case "warn33" -> { sound("three"); yield "Три особистості • ухиляйся!"; }
                 case "warn10" -> "Печатка • відійди за коло!";
                 case "warn11" -> "Клітка • стань усередині!";
                 case "warn20" -> "Не дивись йому в очі!";
@@ -741,6 +750,12 @@ final class Scenes {
             return;
         }
         switch(cue) {
+            case "blind" -> { SecondDay.glitch=36; sound("distorted_echo"); }
+            case "burst" -> sound("rupture");
+            case "shatter" -> sound("scratch");
+            case "caught" -> mc.player.sendOverlayMessage(Component.literal("Удар по руках звільнить друга!"));
+            case "spent" -> mc.player.sendOverlayMessage(Component.literal("Виснаження • +50% шкоди на 4 с"));
+            case "together" -> mc.player.sendOverlayMessage(Component.literal("Вийди з печатки • відвернись • стрибай!"));
             case "99000" -> Voice.M.say("Сьогодні в палаті звільниться ліжко. Ми вже вписали твоє ім’я.");
             case "102000" -> Voice.X.say("Пам’ятаєш партію? Білий король зупинить маму. Чорний — тата.");
             case "106000" -> { sound("telephone_o"); Voice.O.say("О шостій. Хол лікарні. Коли скло потемніє, торкнись його."); }

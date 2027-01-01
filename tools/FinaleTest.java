@@ -78,6 +78,18 @@ public class FinaleTest implements FabricClientGameTest {
     }
     public void runTest(ClientGameTestContext context) {
         c=context;
+        var rotations=new Nightmare();
+        int last=-1;
+        for(int i=0;i<100;i++) {
+            int mask=0;
+            for(int j=0;j<3;j++) {
+                int next=rotations.draw();
+                if(next==last) throw new AssertionError("repeated move");
+                last=next;
+                mask|=1<<next;
+            }
+            if(mask!=7) throw new AssertionError("incomplete rotation");
+        }
         try(var world=c.worldBuilder().create()) {
             server=world.getServer();
             door=server.computeOnServer(s->Hospital.entrance(s).orElseThrow());
@@ -119,6 +131,21 @@ public class FinaleTest implements FabricClientGameTest {
             check(data().getFloatOr("hp",0)==300,"half");
             c.waitTicks(50);
             System.out.println(c.takeScreenshot("father"));
+            c.waitFor(mc->chat(mc,"нічого не приховаєш"),700);
+            c.waitTicks(10);
+            System.out.println(c.takeScreenshot("eyes"));
+            server.runOnServer(s->{
+                var l=s.overworld();
+                var player=l.players().getFirst();
+                var eyes=l.getEntitiesOfClass(Nightmare.Target.class,new net.minecraft.world.phys.AABB(player.blockPosition()).inflate(36));
+                check(eyes.size()==4,"four eyes");
+                var eye=eyes.getFirst();
+                eye.hurtServer(l,l.damageSources().playerAttack(player),5);
+                check(!eye.isRemoved(),"eye ignores melee");
+                var arrow=net.minecraft.world.entity.EntityTypes.ARROW.create(l,net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
+                eye.hurtServer(l,l.damageSources().arrow(arrow,player),5);
+                check(eye.isRemoved(),"eye shot");
+            });
             use(Archive.BLACK);
             check(data().contains("used2"),"black");
             visit(0,4,0);
@@ -130,22 +157,53 @@ public class FinaleTest implements FabricClientGameTest {
             check(data().getFloatOr("hp",0)==600,"regeneration");
             c.waitTicks(49);
             System.out.println(c.takeScreenshot("trinity"));
+            c.waitFor(mc->chat(mc,"ПЕРЕСТАНЬТЕ"),700);
+            c.waitTicks(15);
+            System.out.println(c.takeScreenshot("rupture"));
+            int start=server.computeOnServer(s->s.getTickCount());
+            while(server.computeOnServer(s->s.getTickCount())-start<104) c.waitTicks(4);
+            server.runOnServer(s->{
+                var l=s.overworld();
+                var player=l.players().getFirst();
+                var boss=l.getEntitiesOfClass(net.minecraft.world.entity.animal.golem.IronGolem.class,
+                    new net.minecraft.world.phys.AABB(player.blockPosition()).inflate(34)).getFirst();
+                boss.hurtServer(l,l.damageSources().playerAttack(player),10);
+                check(s.getCommandStorage().get(Finale.KEY).getFloatOr("hp",0)==585,"vulnerable after fit");
+            });
             use(Archive.MEMORY);
             check(data().contains("used3"),"memory");
             var b=BlockPos.of(data().getLong("arena").orElseThrow());
-            server.runOnServer(s->s.overworld().players().getFirst().teleportTo(b.getX()+.5,b.getY(),b.getZ()-3.5));
+            server.runOnServer(s->{
+                var l=s.overworld();
+                var boss=l.getEntitiesOfClass(net.minecraft.world.entity.animal.golem.IronGolem.class,
+                    new net.minecraft.world.phys.AABB(b).inflate(18)).getFirst();
+                l.players().getFirst().teleportTo(boss.getX(),boss.getY(),boss.getZ()-3.8);
+            });
             c.waitTicks(12);
             c.runOnClient(mc->{
                 var boss=mc.level.getEntitiesOfClass(net.minecraft.world.entity.animal.golem.IronGolem.class,
-                    new net.minecraft.world.phys.AABB(b).inflate(10)).getFirst();
+                    new net.minecraft.world.phys.AABB(b).inflate(18)).getFirst();
                 check(boss.isInvisible(),"hidden proxy");
                 mc.gameMode.attack(mc.player,boss);
             });
             c.waitTicks(12);
-            check(data().getFloatOr("hp",600)<600,"melee");
+            check(data().getFloatOr("hp",600)<585,"melee");
+            float before=data().getFloatOr("hp",600);
             use(Archive.SERUM);
             c.waitTicks(24);
-            check(data().contains("serum")&&data().getFloatOr("hp",600)<600,"injection");
+            check(data().contains("serum")&&data().getFloatOr("hp",600)<before,"injection");
+            c.waitTicks(75); // Let the six-second memory stun finish.
+            server.runOnServer(s->{
+                var d=s.getCommandStorage().get(Finale.KEY);
+                d.putFloat("hp",180);
+                s.getCommandStorage().set(Finale.KEY,d);
+                s.overworld().players().getFirst().teleportTo(b.getX()+.5,b.getY(),b.getZ()-12.5);
+            });
+            c.waitTicks(36);
+            check(data().contains("ultimateAge"),"three personalities");
+            System.out.println(c.takeScreenshot("three"));
+            c.waitTicks(130);
+            check(data().contains("ultimate")&&!data().contains("ultimateAge"),"short ultimate ends once");
             strike(3);
             c.waitTicks(190);
             check(c.computeOnClient(mc->chat(mc,"left the game")&&mc.player.blockPosition().closerThan(door,8)),"tour");

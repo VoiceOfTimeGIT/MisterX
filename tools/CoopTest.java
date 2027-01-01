@@ -244,6 +244,7 @@ public class CoopTest implements FabricClientGameTest {
                 var d=s.getCommandStorage().get(Finale.KEY);
                 var b=net.minecraft.core.BlockPos.of(d.getLong("gate").orElseThrow());
                 for(var p:l.players()) {
+                    p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
                     p.teleportTo(b.getX()+.5,b.getY(),b.getZ()-1.5);
                     net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.invoker().interact(p,l,
                         net.minecraft.world.InteractionHand.MAIN_HAND,new net.minecraft.world.phys.BlockHitResult(
@@ -264,7 +265,44 @@ public class CoopTest implements FabricClientGameTest {
                 }
                 if(s.getCommandStorage().get(Finale.KEY).getFloatOr("hp",0)!=780) throw new AssertionError("shared HP");
             });
+            boolean freed=false;
+            for(int attempt=0;attempt<110&&!freed;attempt++) {
+                c.waitTicks(4);
+                freed=server.computeOnServer(s->{
+                    var l=s.overworld();
+                    var b=net.minecraft.core.BlockPos.of(s.getCommandStorage().get(Finale.KEY).getLong("arena").orElseThrow());
+                    for(var hand:l.getEntitiesOfClass(Nightmare.Target.class,new net.minecraft.world.phys.AABB(b).inflate(19))) {
+                        if(!hand.gripping) continue;
+                        var victim=s.getPlayerList().getPlayer(hand.victim);
+                        hand.hurtServer(l,l.damageSources().playerAttack(victim),3);
+                        if(hand.isRemoved()) throw new AssertionError("self release");
+                        for(var friend:l.players()) if(friend!=victim) {
+                            friend.teleportTo(hand.getX()+1.5,hand.getY(),hand.getZ());
+                            hand.hurtServer(l,l.damageSources().playerAttack(friend),3);
+                        }
+                        return hand.isRemoved();
+                    }
+                    return false;
+                });
+            }
+            if(!freed) throw new AssertionError("hand rescue");
+            mark("freed");
             for (int phase=1;phase<=3;phase++) {
+                if(phase==3) {
+                    server.runOnServer(s->{
+                        var d=s.getCommandStorage().get(Finale.KEY);
+                        d.putFloat("hp",240);
+                        s.getCommandStorage().set(Finale.KEY,d);
+                    });
+                    c.waitTicks(160);
+                    if(!server.computeOnServer(s->s.getCommandStorage().get(Finale.KEY).contains("ultimateAge")))
+                        throw new AssertionError("full duration");
+                    for(int n=0;n<100&&server.computeOnServer(s->s.getCommandStorage().get(Finale.KEY).contains("ultimateAge"));n++)
+                        c.waitTicks(5);
+                    if(server.computeOnServer(s->s.getCommandStorage().get(Finale.KEY).contains("ultimateAge")))
+                        throw new AssertionError("ultimate repeated");
+                    mark("ultimate");
+                }
                 c.waitTicks(20);
                 int index=phase;
                 server.runOnServer(s->{
