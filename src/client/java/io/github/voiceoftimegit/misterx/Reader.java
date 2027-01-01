@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.client.Minecraft;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.screens.Screen;
@@ -65,7 +66,7 @@ final class Reader extends Screen {
         sound("unfold", null);
     }
 
-    private static void sound(String name, Vec3 at) {
+    static void sound(String name, Vec3 at) {
         Vec3 pos = at == null ? Vec3.ZERO : at;
         Minecraft.getInstance().getSoundManager().play(new SimpleSoundInstance(Archive.id(name),
             SoundSource.HOSTILE, .8f, 1, RandomSource.create(), false, 0,
@@ -86,8 +87,8 @@ final class Reader extends Screen {
 
     @Override public boolean keyPressed(KeyEvent key) {
         return switch (key.key()) {
-            case 262, 267, 32 -> turn(1);
-            case 263, 266 -> turn(-1);
+            case InputConstants.KEY_RIGHT, InputConstants.KEY_PAGEDOWN, InputConstants.KEY_SPACE -> turn(1);
+            case InputConstants.KEY_LEFT, InputConstants.KEY_PAGEUP -> turn(-1);
             default -> super.keyPressed(key);
         };
     }

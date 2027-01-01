@@ -19,6 +19,9 @@ public final class Archive {
     static final Item INJECTOR = item("injector");
     static final Item BOTTLE = item("jagermeister");
     static final Item SERUM = item("serum");
+    static final Item PHOTO = item("photo");
+    static final Item KING = item("white_king");
+    static Block phone;
     private static final Identifier READ = id("archive");
 
     static Identifier id(String name) {
@@ -31,6 +34,9 @@ public final class Archive {
     }
 
     static void register() {
+        var phoneKey = ResourceKey.create(Registries.BLOCK, id("phone"));
+        phone = Registry.register(BuiltInRegistries.BLOCK, phoneKey, new Telephone(BlockBehaviour.Properties.of()
+            .setId(phoneKey).noCollision().noOcclusion().strength(-1,3600000).noLootTable()));
         for (int i=1; i<=9; i++) {
             var key = ResourceKey.create(Registries.BLOCK, id("file_"+i));
             var paper = new CarpetBlock(BlockBehaviour.Properties.of().setId(key)

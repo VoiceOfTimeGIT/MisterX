@@ -29,6 +29,7 @@ public final class MisterXClient implements ClientModInitializer {
     public void onInitializeClient() {
         StoryClock.register();
         Reader.register();
+        new SecondDay(audio);
         new Story(this::scene);
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
             reset();
@@ -54,6 +55,12 @@ public final class MisterXClient implements ClientModInitializer {
                                 mc.player.sendSystemMessage(Component.literal(message));
                         });
                     });
+                    return 1;
+                }))
+                .then(ClientCommands.literal("voices").executes(context -> {
+                    Voice.X.say("Допоможи мені.");
+                    Voice.M.say("Не слухай його.");
+                    Voice.O.say("Дивись мені в очі.");
                     return 1;
                 }))
                 .then(ClientCommands.literal("test").executes(context -> {

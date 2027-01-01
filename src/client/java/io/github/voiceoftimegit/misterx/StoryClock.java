@@ -35,6 +35,12 @@ final class StoryClock {
         }
         gui.fill(x, y, x+43, y+19, 0xdc433a3c);
         gui.fill(x+1, y+1, x+42, y+18, 0xf00e0a0e);
+        if (SecondDay.glitch > 0) {
+            gui.fill(x+5,y+9,x+17,y+10,LED);
+            gui.fill(x+26,y+9,x+38,y+10,LED);
+            return;
+        }
+        if (SecondDay.frozen > 0) time = 0;
         digit(gui, x+4, y+4, time/600);
         digit(gui, x+12, y+4, time/60%10);
         gui.fill(x+21, y+6, x+23, y+8, LED);

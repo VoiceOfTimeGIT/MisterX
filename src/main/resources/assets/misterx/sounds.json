@@ -108,5 +108,35 @@
     "sounds": [
       "misterx:incident_6"
     ]
+  },
+  "signal": {
+    "sounds": [
+      "misterx:signal"
+    ]
+  },
+  "slam": {
+    "sounds": [
+      "misterx:slam"
+    ]
+  },
+  "pulse": {
+    "sounds": [
+      "misterx:pulse"
+    ]
+  },
+  "alarm": {
+    "sounds": [
+      "misterx:alarm"
+    ]
+  },
+  "telephone": {
+    "sounds": [
+      "misterx:telephone"
+    ]
+  },
+  "chorus": {
+    "sounds": [
+      "misterx:chorus"
+    ]
   }
 }

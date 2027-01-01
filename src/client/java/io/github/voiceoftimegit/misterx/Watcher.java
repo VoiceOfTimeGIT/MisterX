@@ -26,6 +26,7 @@ final class Watcher {
     private int gaze;
 
     private boolean preview;
+    private boolean scripted;
 
     void start(boolean preview) {
         clear();
@@ -52,6 +53,7 @@ final class Watcher {
             if (remaining % 10 == 9) search(mc);
             return;
         }
+        if (scripted) return;
         Vec3 target = feet.add(0, 1.45, 0);
         Vec3 direction = target.subtract(mc.player.getEyePosition());
         if (parts.getFirst().level() != mc.level || direction.length() < 4 || direction.length() > 65) {
@@ -97,6 +99,27 @@ final class Watcher {
         }
     }
 
+    void project(Minecraft mc, Vec3 at, int ticks, int role) {
+        appear(mc,at,ticks);
+        scripted = true;
+        float yaw = parts.getFirst().getYRot();
+        if (role == 1) {
+            part(mc.level,yaw,0,.25f,.91f,.78f,.45f);
+            part(mc.level,yaw,.18f,1.83f,.58f,.54f,.54f);
+        } else if (role == 2) {
+            part(mc.level,yaw,0,2.35f,.54f,.33f,.5f);
+            for (int side : new int[]{-1,1}) {
+                part(mc.level,yaw,side*.12f,2.22f,.08f,.065f,.53f);
+                ((BlockAccess) parts.getLast()).misterx$block(Blocks.SEA_LANTERN.defaultBlockState());
+            }
+        }
+    }
+
+    void move(Vec3 point) {
+        feet = point;
+        for (var part : parts) part.setPos(point);
+    }
+
     private void part(ClientLevel level, float yaw, float x, float y, float w, float h, float d) {
         var block = new Display.BlockDisplay(EntityTypes.BLOCK_DISPLAY, level);
         int id = -10000;
@@ -119,6 +142,7 @@ final class Watcher {
             }
         }
         parts.clear();
+        scripted = false;
         remaining = gaze = 0;
     }
 }

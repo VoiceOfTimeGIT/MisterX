@@ -321,6 +321,7 @@ final class HospitalBuilding {
 
         // Reception, waiting area, wards and the unfinished chess game.
         desk(-10,0,4);
+        put(-10,2,4,Archive.phone);
         box(-17,1,2,-17,3,6,BOOKSHELF);
         box(-4,2,5,-4,3,7,GLASS);
         box(-5,1,5,-5,1,7,SPRUCE_PLANKS);

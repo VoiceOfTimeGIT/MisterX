@@ -91,6 +91,11 @@ final class Haunting implements SoundEventListener {
         }
     }
 
+    void quiet(int ticks) {
+        silence = ticks;
+        gain(0);
+    }
+
     void silence() {
         silence = 240;
     }

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lifted=false": {
+      "model": "misterx:block/phone"
+    },
+    "lifted=true": {
+      "model": "misterx:block/lifted"
+    }
+  }
+}
