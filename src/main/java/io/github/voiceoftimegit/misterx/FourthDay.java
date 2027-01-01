@@ -60,6 +60,10 @@ final class FourthDay {
             return used?InteractionResult.SUCCESS:InteractionResult.PASS;
         });
     }
+    private static boolean labOpen(long t) {
+        return (t>=75000 && t<90000) || (t>=96000 && t<120000);
+    }
+
     private static boolean interact(MinecraftServer s,CompoundTag d,ServerPlayer p,BlockPos door,BlockPos hit) {
         var lab=pos(d,"lab");
         var school=pos(d,"school");
@@ -88,10 +92,11 @@ final class FourthDay {
             }
             return false;
         }
-        if (!d.contains("lab") || p.level().getOverworldClockTime()>=90000) return false;
-        if (hit.equals(door.offset(LIFT))) {
+        if (!d.contains("lab")) return false;
+        long t=p.level().getOverworldClockTime();
+        if (hit.equals(door.offset(LIFT)) && labOpen(t)) {
             if (has(p,Archive.KEY)) d.putBoolean("unlocked",true);
-            if (d.contains("unlocked")) {
+            if (t>=96000 || d.contains("unlocked")) {
                 d.putBoolean("lab/"+u,true);
                 warp(p,lab.offset(0,0,3));
                 send(p,"enter",lab);
@@ -106,6 +111,7 @@ final class FourthDay {
             send(p,"out",door);
             return true;
         }
+        if (t>=90000) return false;
         if (rel.equals(RADIO)) {
             if (has(p,Archive.TAPE)) {
                 d.putBoolean("played",true);
@@ -137,7 +143,7 @@ final class FourthDay {
             if (Archive.markRead(s,i)) send(p,"read",at);
             return;
         }
-        if (key.equals("4/mate") && d.contains("lab/"+u) && near(p,lab.offset(BOARD))) {
+        if (key.equals("4/mate") && p.level().getOverworldClockTime()<90000 && d.contains("lab/"+u) && near(p,lab.offset(BOARD))) {
             if (once(d,"won/"+u)) give(p,Archive.MEMORY);
             if (once(d,"won")) {
                 d.putLong("solvedAt",p.level().getGameTime());
@@ -183,7 +189,7 @@ final class FourthDay {
         var d=store.get(KEY);
         String u=id(p);
         boolean serum=s.overworld().players().stream().anyMatch(q->has(q,Archive.SERUM));
-        if (t>=96000) return ((store.get(Archive.id("archive")).getIntOr("read",0)&14336)==14336?"✓":"□")+" Дізнатися правду\n"+(serum?"✓":"□")+" Взяти сироватку X-29\n"+(has(p,Archive.MEMORY)?"✓":"□")+" Взяти останній спогад\n□ Підготуватися до битви";
+        if (t>=96000) return ((store.get(Archive.id("archive")).getIntOr("read",0)&14336)==14336?"✓":"□")+" Дізнатися правду • B07\n"+(serum?"✓":"□")+" Взяти сироватку X-29\n"+(has(p,Archive.MEMORY)?"✓":"□")+" Взяти останній спогад\n□ Підготуватися до битви";
         if (d.contains("school/"+u)) {
             int mask=d.getIntOr("memories",0);
             if (d.contains("talk/"+u)) return "Вислухай хлопця • обери відповідь";
@@ -284,7 +290,7 @@ final class FourthDay {
         var old=d.copy();
         var party=l.players().stream().filter(p->p.isAlive()&&!p.isSpectator()).toList();
         var third=store.get(ThirdDay.KEY);
-        if (t>=75000 && t<90000 && !d.contains("lab") && !d.contains("failed")) {
+        if (labOpen(t) && !d.contains("lab") && !d.contains("failed")) {
             var lab=MemoryRooms.build(l,door,false);
             if (lab!=null) {
                 d.putLong("lab",lab.asLong());
@@ -343,7 +349,7 @@ final class FourthDay {
             if (t>=86500 && t<88000) resistance(d,p,now,risk);
             if (d.contains("lab/"+u) && p.distanceToSqr(Vec3.atCenterOf(pos(d,"lab").offset(0,0,8)))>400)
                 d.remove("lab/"+u);
-            if (d.contains("lab/"+u) && (t>=90000||t<72000)) {
+            if (d.contains("lab/"+u) && !labOpen(t)) {
                 warp(p,door.offset(0,0,-2)); d.remove("lab/"+u);
             }
             if (schoolTime && !d.contains("choice/"+u) && now<d.getLongOr("deadline",0)) {

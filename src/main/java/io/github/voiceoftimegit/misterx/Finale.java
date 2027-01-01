@@ -41,7 +41,8 @@ final class Finale {
     static String goal(MinecraftServer s,ServerPlayer p,long t) {
         var d=s.getCommandStorage().get(KEY);
         if(phase(d)==4) return d.contains("returned")?"":d.contains("serum")?"Розділення":"Тиша";
-        if(t<104000) return FourthDay.goal(s,p,t);
+        if(t<104000 || s.getCommandStorage().get(FourthDay.KEY).contains("lab/"+p.getUUID()))
+            return FourthDay.goal(s,p,t);
         if(!inside(d,p)) return t<108000?"Повернись до лікарні • 18:00":"У холі лікарні • ПКМ по темному склу";
         return switch(phase(d)) {
             case 1 -> "МісісМ • уникай печаток\n"+(d.contains("used1")?"Доведи її до 50%":"Білий король • ПКМ");

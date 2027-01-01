@@ -83,7 +83,28 @@ public class FinaleTest implements FabricClientGameTest {
             door=server.computeOnServer(s->Hospital.entrance(s).orElseThrow());
             visit(0,4,0);
             c.runOnClient(mc->mc.options.chatOpacity().set(0.0));
+            time(96000);
+            var entrance=door;
+            door=door.below(6);
+            approach(entrance.offset(MemoryRooms.LIFT));
+            door=server.computeOnServer(s->BlockPos.of(s.getCommandStorage().get(FourthDay.KEY).getLong("lab").orElseThrow()));
+            c.waitTicks(25);
+            check(c.computeOnClient(mc->mc.player.blockPosition().closerThan(door,8)),"B07 day five");
             time(108000);
+            for(int i=0;i<3;i++) {
+                approach(door.offset(MemoryRooms.FILES[i]));
+                c.runOnClient(mc->{
+                    Reader file=(Reader)mc.gui.screen();
+                    for(int j=1;j<file.pages();j++) file.mouseScrolled(0,0,0,-1);
+                    file.onClose();
+                });
+                c.waitTicks(6);
+                boolean done=server.computeOnServer(s->Finale.goal(s,s.overworld().players().getFirst(),108000).startsWith("✓ Дізнатися правду"));
+                check(done==(i==2),"protocol "+(12+i));
+            }
+            approach(door.offset(MemoryRooms.EXIT));
+            door=entrance;
+            check(c.computeOnClient(mc->mc.player.blockPosition().closerThan(door.offset(MemoryRooms.LIFT),6)),"B07 return");
             c.waitTicks(24);
             var gate=BlockPos.of(data().getLong("gate").orElseThrow());
             approach(gate);
