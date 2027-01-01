@@ -31,6 +31,7 @@ final class Scenes {
     }
 
     void reset() {
+        trinity.clear();
         queue.clear();
         resetFourth();
         resetThird();
@@ -214,6 +215,7 @@ final class Scenes {
         ticks++;
         tickThird();
         tickFourth();
+        trinity.tick(mc);
         typed++;
         if (SecondDay.glitch>0) SecondDay.glitch--;
         if (SecondDay.frozen>0) SecondDay.frozen--;
@@ -222,11 +224,9 @@ final class Scenes {
         if (arrival>0) arrival--;
         if (peek>0) peek--;
         if (lunge>0) lunge--;
-        queue.removeIf(cue->{
-            if (cue.due()>ticks) return false;
-            cue.action().run();
-            return true;
-        });
+        for (var cue:List.copyOf(queue)) {
+            if (cue.due()<=ticks && queue.remove(cue)) cue.action().run();
+        }
         child.tick(mc); mother.tick(mc); father.tick(mc); hunter.tick(mc);
         if (fatherTime>0) stare();
         if (chase) pursue();
@@ -722,6 +722,44 @@ final class Scenes {
             int x=(w-mc.font.width(label))/2;
             g.fill(x-8,h/2-14,w-x+8,h/2+9,0xd50e090d);
             g.text(mc.font,label,x,h/2-7,0xffffded0);
+        }
+    }
+    private final Trinity trinity=new Trinity();
+    void fifth(String cue,BlockPos at) {
+        if(cue.matches("b[123][01]")) { trinity.update(cue,at); return; }
+        if(cue.startsWith("warn")) {
+            String warning=switch(cue) {
+                case "warn10" -> "Печатка • відійди за коло!";
+                case "warn11" -> "Клітка • стань усередині!";
+                case "warn20" -> "Не дивись йому в очі!";
+                case "warn21" -> "Ривок • ухились убік!";
+                case "warn30" -> "Спазми • відійди!";
+                default -> "Перестрибни хвилю!";
+            };
+            mc.player.sendOverlayMessage(Component.literal(warning).withColor(0xffdbab));
+            sound("pulse");
+            return;
+        }
+        switch(cue) {
+            case "99000" -> Voice.M.say("Сьогодні в палаті звільниться ліжко. Ми вже вписали твоє ім’я.");
+            case "102000" -> Voice.X.say("Пам’ятаєш партію? Білий король зупинить маму. Чорний — тата.");
+            case "106000" -> { sound("telephone"); Voice.O.say("О шостій. Хол лікарні. Коли скло потемніє, торкнись його."); }
+            case "108000" -> { sound("slam"); Voice.X.say("За склом ми всі троє. Коли мене почне трясти, покажи мені наш останній спогад."); }
+            case "enter1" -> Voice.M.say("Я тільки хотіла, щоб у нього завжди був друг.");
+            case "enter2" -> { sound("slam"); Voice.O.say("Дивись мені в очі. Тепер ти будеш нашим сином."); }
+            case "enter3" -> { sound("slam"); Voice.X.say("Я відчуваю їх обох... Зараз! Введи сироватку!"); }
+            case "break1" -> Voice.M.say("Хто дозволив тобі зробити хід?");
+            case "break2" -> Voice.O.say("Не смій відводити погляд!");
+            case "break3" -> Voice.X.say("Я пам’ятаю... Ти залишився зі мною.");
+            case "serum" -> { sound("gasp"); Voice.X.say("Їхні голоси стихають. Допоможи мені вийти."); }
+            case "free" -> {
+                trinity.clear();
+                child.project(mc,ahead(3,0),170,4);
+                Voice.X.say("Чуєш? Вперше в голові тільки мій голос.");
+                later(85,()->Voice.X.say("Дякую... Тепер я сам."));
+            }
+            case "silence" -> { trinity.clear(); Voice.X.say("Я просто хотів, щоб зі мною пограли..."); }
+            case "left" -> mc.gui.hud.getChat().addClientSystemMessage(Component.literal("MisterX left the game").withColor(0xffff55));
         }
     }
 }

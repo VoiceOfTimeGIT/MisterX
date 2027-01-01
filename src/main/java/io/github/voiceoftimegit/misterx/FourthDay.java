@@ -34,7 +34,7 @@ final class FourthDay {
         if (!p.addItem(stack)) p.level().addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(p.level(),p.getX(),p.getY(),p.getZ(),stack));
     }
     private static boolean has(ServerPlayer p,Item item) { return p.getInventory().contains(a->a.is(item)); }
-    private static void warp(ServerPlayer p,BlockPos b) {
+    static void warp(ServerPlayer p,BlockPos b) {
         for (var q:BlockPos.withinManhattan(b,5)) {
             if (p.level().isEmptyBlock(q) && p.level().isEmptyBlock(q.above()) && p.level().getBlockState(q.below()).isSolid() && !p.level().getBlockState(q.below()).is(Blocks.MAGMA_BLOCK)) {
                 p.stopRiding();

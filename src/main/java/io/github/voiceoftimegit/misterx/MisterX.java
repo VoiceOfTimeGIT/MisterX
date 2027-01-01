@@ -16,6 +16,7 @@ public final class MisterX implements ModInitializer {
         new Story();
         new ThirdDay();
         new FourthDay();
+        new Finale();
         new Campaign();
         LOGGER.info("MisterX initialized");
     }

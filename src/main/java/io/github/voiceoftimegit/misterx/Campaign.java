@@ -85,7 +85,7 @@ final class Campaign {
         long t=level.getOverworldClockTime();
         var entrance=Hospital.entrance(server).orElse(null);
         for (var p:server.getPlayerList().getPlayers()) {
-            if (p.level()!=level || !p.isAlive() || p.isSpectator() || entrance==null || t>=120000) {
+            if (p.level()!=level || !p.isAlive() || p.isSpectator() || entrance==null) {
                 if (last.remove(p)!=null) Link.send(p,new Link.Event("hide",BlockPos.ZERO));
                 encounters.remove(p);
                 continue;
@@ -234,7 +234,7 @@ final class Campaign {
         if (!state.equals(old)) store.set(KEY,state.copy());
         boolean guide=!inside && (has(state,"seen")||has(state,"found"));
         if (!second) {
-            goal=t>=72000?FourthDay.goal(server,p,t):ThirdDay.goal(server,p,t,mask,has(state,"crafted"));
+            goal=t>=96000?Finale.goal(server,p,t):t>=72000?FourthDay.goal(server,p,t):ThirdDay.goal(server,p,t,mask,has(state,"crafted"));
             guide=!inside && (t>=72000?goal.contains("лікарні"):goal.contains("B0")||goal.contains("лікарн"));
         }
         int flags=(inside?Link.Status.INSIDE:0)|(guide?Link.Status.GUIDE:0)|(ringing?Link.Status.RING:0)

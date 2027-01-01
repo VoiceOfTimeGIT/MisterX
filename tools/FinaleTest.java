@@ -1,0 +1,133 @@
+package io.github.voiceoftimegit.misterx;
+
+import io.github.voiceoftimegit.misterx.mixin.ChatAccess;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.clock.WorldClocks;
+
+public class FinaleTest implements FabricClientGameTest {
+    private ClientGameTestContext c;
+    private TestServerContext server;
+
+    private void check(boolean ok, String name) {
+        if (!ok) throw new AssertionError(name);
+        System.out.println("HOSPITAL_OK " + name);
+    }
+
+    private void time(long tick) {
+        server.runOnServer(s -> s.clockManager().setTotalTicks(s.registryAccess().get(WorldClocks.OVERWORLD).orElseThrow(), tick));
+        c.waitTicks(6);
+    }
+
+    private boolean chat(Minecraft mc, String text) {
+        return ((ChatAccess)mc.gui.hud.getChat()).misterx$messages().stream()
+            .anyMatch(line -> line.content().getString().contains(text));
+    }
+    private BlockPos door;
+    private void visit(int x,int z,float yaw) {
+        server.runOnServer(s->{
+            var p=s.overworld().players().getFirst();
+            p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+            p.teleportTo(s.overworld(),door.getX()+x+.5,door.getY(),door.getZ()+z+.5,java.util.Set.of(),yaw,10,true);
+        });
+        c.waitTicks(30);
+    }
+    private void click(BlockPos pos) {
+        c.runOnClient(mc->mc.gameMode.useItemOn(mc.player,net.minecraft.world.InteractionHand.MAIN_HAND,
+            new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos),
+                net.minecraft.core.Direction.UP,pos,false)));
+        c.waitTicks(6);
+    }
+    private net.minecraft.nbt.CompoundTag data() {
+        return server.computeOnServer(s->s.getCommandStorage().get(Finale.KEY).copy());
+    }
+    private void approach(BlockPos pos) {
+        server.runOnServer(s->{
+            var p=s.overworld().players().getFirst();
+            boolean exit=pos.equals(door.offset(MemoryRooms.EXIT));
+            p.teleportTo(s.overworld(),pos.getX()+.5,door.getY(),pos.getZ()+(exit?3.5:-1.5),java.util.Set.of(),exit?180:0,18,true);
+        });
+        c.waitTicks(15);
+        click(pos);
+    }
+    private void strike(int phase) {
+        server.runOnServer(s->{
+            var l=s.overworld();
+            var p=l.players().getFirst();
+            var d=s.getCommandStorage().get(Finale.KEY);
+            d.putFloat("hp",phase==1?301:1);
+            s.getCommandStorage().set(Finale.KEY,d);
+            var boss=l.getEntitiesOfClass(net.minecraft.world.entity.animal.golem.IronGolem.class,
+                new net.minecraft.world.phys.AABB(p.blockPosition()).inflate(24)).getFirst();
+            boss.hurtServer(l,l.damageSources().playerAttack(p),10);
+        });
+        c.waitTicks(16);
+        check(data().getIntOr("phase",0)==phase+1,"transition "+phase);
+    }
+    private void use(net.minecraft.world.item.Item item) {
+        server.runOnServer(s->{
+            var p=s.overworld().players().getFirst();
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,new net.minecraft.world.item.ItemStack(item));
+        });
+        c.waitTicks(6);
+        c.runOnClient(mc->mc.gameMode.useItem(mc.player,net.minecraft.world.InteractionHand.MAIN_HAND));
+        c.waitTicks(8);
+    }
+    public void runTest(ClientGameTestContext context) {
+        c=context;
+        try(var world=c.worldBuilder().create()) {
+            server=world.getServer();
+            door=server.computeOnServer(s->Hospital.entrance(s).orElseThrow());
+            visit(0,4,0);
+            c.runOnClient(mc->mc.options.chatOpacity().set(0.0));
+            time(108000);
+            c.waitTicks(24);
+            var gate=BlockPos.of(data().getLong("gate").orElseThrow());
+            approach(gate);
+            c.waitTicks(38);
+            check(data().getIntOr("phase",0)==1,"portal");
+            System.out.println(c.takeScreenshot("mother"));
+            use(Archive.SERUM);
+            check(!data().contains("serum"),"early");
+            use(Archive.KING);
+            check(data().contains("used1"),"white");
+            strike(1);
+            check(data().getFloatOr("hp",0)==300,"half");
+            c.waitTicks(50);
+            System.out.println(c.takeScreenshot("father"));
+            use(Archive.BLACK);
+            check(data().contains("used2"),"black");
+            visit(0,4,0);
+            c.runOnClient(mc->mc.options.chatOpacity().set(0.0));
+            approach(gate);
+            c.waitTicks(25);
+            check(data().getIntOr("phase",0)==2,"reentry");
+            strike(2);
+            check(data().getFloatOr("hp",0)==600,"regeneration");
+            c.waitTicks(49);
+            System.out.println(c.takeScreenshot("trinity"));
+            use(Archive.MEMORY);
+            check(data().contains("used3"),"memory");
+            var b=BlockPos.of(data().getLong("arena").orElseThrow());
+            server.runOnServer(s->s.overworld().players().getFirst().teleportTo(b.getX()+.5,b.getY(),b.getZ()-3.5));
+            c.waitTicks(12);
+            c.runOnClient(mc->{
+                var boss=mc.level.getEntitiesOfClass(net.minecraft.world.entity.animal.golem.IronGolem.class,
+                    new net.minecraft.world.phys.AABB(b).inflate(10)).getFirst();
+                check(boss.isInvisible(),"hidden proxy");
+                mc.gameMode.attack(mc.player,boss);
+            });
+            c.waitTicks(12);
+            check(data().getFloatOr("hp",600)<600,"melee");
+            use(Archive.SERUM);
+            c.waitTicks(24);
+            check(data().contains("serum")&&data().getFloatOr("hp",600)<600,"injection");
+            strike(3);
+            c.waitTicks(190);
+            check(c.computeOnClient(mc->chat(mc,"left the game")&&mc.player.blockPosition().closerThan(door,8)),"tour");
+        }
+    }
+}

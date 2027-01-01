@@ -66,6 +66,7 @@ final class SecondDay {
     }
 
     void event(Link.Event event) {
+        if (event.name().startsWith("5/")) { scenes.fifth(event.name().substring(2),event.door()); return; }
         if (event.name().startsWith("4/")) { scenes.fourth(event.name().substring(2),event.door()); return; }
         if (event.name().startsWith("3/")) { scenes.third(event.name().substring(2),event.door()); return; }
         if (event.name().equals("hide")) {
