@@ -1,6 +1,8 @@
 package io.github.voiceoftimegit.misterx;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.resources.Identifier;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -226,42 +228,25 @@ final class Scenes {
         if (ringing && inside && ticks%125==0) Reader.sound("incident_4",Vec3.atCenterOf(door.offset(-10,1,4)));
     }
 
-    // Draw inward from the edge. Keep the crosshair and escape route visible.
-    private void drawFace(GuiGraphicsExtractor g,int w,int h) {
-        boolean right=lunge>0;
-        int left=right?lunge:peek;
-        int scale=Math.max(1,Math.min(h/32,w/58));
-        int slide=Math.max(0,4-left)*5;
-        if (!right) slide+=7;
-        for (int row=0;row<FACE.length;row++) {
-            String line=FACE[row];
-            for (int i=0;i<line.length();i++) {
-                int color=switch(line.charAt(i)) {
-                    case '#' -> 0xff080609;
-                    case '+' -> 0xff30252c;
-                    case 'o' -> 0xfff6e5be;
-                    case 'x' -> 0xffbc4338;
-                    case 'v' -> right?0xffc1aa92:0xff080609;
-                    default -> 0;
-                };
-                if (color==0) continue;
-                int offset=(i-slide)*scale;
-                int x=right?w-offset-scale:offset;
-                int y=h/2+(row-10)*scale;
-                g.fill(x,y,x+scale,y+scale,color);
-            }
-        }
-    }
+    private static final Identifier PEEK = Archive.id("textures/gui/scare_left.png");
+    private static final Identifier LUNGE = Archive.id("textures/gui/scare_right.png");
 
-    private static final String[] FACE={
-        "######++++", "##########++", "############++", "##############+",
-        "##+++##########+", "######++###++++#", "################+",
-        "##ooo######oooo#+", "##oxo#######oxo##", "###+#########+##+",
-        "####+####+######", "########++#####+", "##v###########v#",
-        "###vv######vvv#", "####vvvvvvvv##+", "#####xxxx###++",
-        "######vvv###+", "###########+", "########++", "######",
-        "########+", "##########++", "##############++", "#################++"
-    };
+    // Keep the portraits at 2:3. Only the capture blackout uses the center.
+    private void drawFace(GuiGraphicsExtractor g,int w,int h) {
+        boolean caught=blackout>39;
+        boolean right=lunge>0;
+        int width=caught ? h*6/5 : Math.min(h*7/10,w*3/4);
+        int height=width*3/2;
+        int x=(w-width)/2;
+        if (!caught) {
+            int remaining=right?lunge:peek;
+            int visible=Math.min(w*(right?34:23)/100,width*(right?86:58)/100);
+            visible=visible*Math.min(remaining,4)/4;
+            x=right?w-visible:visible-width;
+        }
+        int y=caught?h/2-height*2/5:(h-height)/2;
+        g.blit(GuiPipeline.TEXTURED,right || caught?LUNGE:PEEK,x,y,0,0,width,height,width,height);
+    }
 
     void draw(GuiGraphicsExtractor g) {
         if (door==null || mc.level==null) return;
@@ -272,14 +257,8 @@ final class Scenes {
         if (blackout>0 || flash%14>8 || gaze>0) {
             int alpha=blackout>0?245:gaze>0?gaze*5:160;
             g.fill(0,0,w,h,alpha<<24);
-            if (blackout>39) {
-                for (int side:new int[]{-1,1}) {
-                    int x=w/2+side*45;
-                    g.fill(x-18,h/2-7,x+18,h/2+7,0xffeceaea);
-                }
-            }
         }
-        if (peek>0 || lunge>0) drawFace(g,w,h);
+        if (peek>0 || lunge>0 || blackout>39) drawFace(g,w,h);
         if (arrival>0) {
             String text="ЛІКАРНЯ №29 • Психіатричне відділення";
             g.text(mc.font,text,(w-mc.font.width(text))/2,h/3,0xffebdfcf);
