@@ -74,6 +74,17 @@ public class FourthDayTest implements FabricClientGameTest {
             door=server.computeOnServer(s->Hospital.entrance(s).orElseThrow());
             String id=c.computeOnClient(mc->mc.player.getUUID().toString());
             visit(0,4,0);
+            if ("1".equals(System.getenv("PORTRAIT_ONLY"))) {
+                time(90000); c.waitTicks(50);
+                door=BlockPos.of(data().getLongOr("school",0));
+                for(var f:MemoryRooms.STOPS) approach(door.offset(f));
+                approach(door.offset(MemoryRooms.EXIT));
+                c.waitTicks(100);
+                c.runOnClient(mc->mc.options.chatOpacity().set(0.0));
+                c.waitTicks(5);
+                System.out.println(c.takeScreenshot("portrait"));
+                check(true,"tour"); return;
+            }
             time(72000);
             rate(.4f,false);
             time(73500);
@@ -100,6 +111,10 @@ public class FourthDayTest implements FabricClientGameTest {
                 c.runOnClient(mc->{
                     Reader file=(Reader)mc.gui.screen();
                     for(int j=1;j<file.pages();j++) file.mouseScrolled(0,0,0,-1);
+                });
+                if (f.equals(MemoryRooms.FILES[3])) { c.waitTicks(5); System.out.println(c.takeScreenshot("sketch")); }
+                c.runOnClient(mc->{
+                    Reader file=(Reader)mc.gui.screen();
                     file.onClose();
                 });
                 c.waitTicks(6);

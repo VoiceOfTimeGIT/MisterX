@@ -591,7 +591,7 @@ final class Scenes {
                 var b=Vec3.atBottomCenterOf(campus.offset(MemoryRooms.STOPS[n]));
                 if (n==1) {
                     sound("knock"); later(30,()->sound("trip"));
-                    later(70,()->{ sound("incident_4"); banner("МАМА ВСЕ ВИРІШИТЬ",100); });
+                    later(70,()->{ sound("incident_4"); if (spiritAt==null) banner("МАМА ВСЕ ВИРІШИТЬ",100); });
                     Voice.X.say("Я тоді навіть не зрозумів, що зробив не так.");
                 } else {
                     sound("classroom");
@@ -622,7 +622,8 @@ final class Scenes {
                 campus=at;
                 flight=0; father.clear(); mother.clear();
                 child.clear();
-                spiritAt=ahead(1.9,0);
+                heading=0;
+                spiritAt=ahead(1.45,.18);
                 spirit.project(mc,spiritAt,340,4);
                 Voice.X.say("Я знаю, що ти боїшся мене. Я теж себе боюся.");
                 later(78,()->{ if (campus!=null) Voice.X.say("Завтра вони спробують забрати твоє тіло."); });
@@ -655,9 +656,9 @@ final class Scenes {
         if (aid>0) aid--;
         if (shock>0) shock--;
         spirit.tick(mc);
-        if (spiritAt!=null && ticks%2==0) {
+        if (spiritAt!=null && ticks%9==0) {
             mc.level.addParticle(net.minecraft.core.particles.ParticleTypes.SOUL_FIRE_FLAME,
-                spiritAt.x+Math.cos(ticks)*.36,spiritAt.y+Math.random()*1.45,spiritAt.z+Math.sin(ticks)*.25,0,.008,0);
+                spiritAt.x+Math.cos(ticks)*.39,spiritAt.y+Math.random()*.65,spiritAt.z+Math.sin(ticks)*.25,0,.008,0);
         }
         for (var pupil:pupils) pupil.tick(mc);
         if (control>0) {
