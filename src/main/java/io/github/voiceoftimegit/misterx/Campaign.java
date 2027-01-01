@@ -32,9 +32,9 @@ final class Campaign {
             return;
         }
         if (door==null || !player.isAlive() || player.isSpectator() || player.level()!=server.overworld()) return;
-        if (key.matches("read/[0-8]")) {
-            int index=key.charAt(5)-'0';
-            var pos=index==8?door.offset(-8,-5,14):door.offset(-12+index%2,7,19+index/2);
+        if (key.matches("read/([0-9]|10)")) {
+            int index=Integer.parseInt(key.substring(5));
+            var pos=index>=9?ThirdDay.file(door,index):index==8?door.offset(-8,-5,14):door.offset(-12+index%2,7,19+index/2);
             if (!near(player,pos) || !player.level().getBlockState(pos).is(Archive.FILES.get(index))) return;
             if (Archive.markRead(server,index)) {
                 for (var other:server.overworld().players())
@@ -58,6 +58,7 @@ final class Campaign {
                 if (has(data,"yes") || has(data,"no") || !near(player,door.offset(-12,1,20))) return;
                 data.putBoolean("chess",true);
                 if (key.equals("yes")) {
+                    ThirdDay.change(server,player,-10);
                     var piece=new ItemStack(Archive.KING);
                     if (!player.addItem(piece)) drop(player,player.position(),piece);
                 }
@@ -147,7 +148,7 @@ final class Campaign {
         boolean choice=has(state,"yes")||has(state,"no");
         boolean readRecipe=(mask&256)!=0;
         if (t<26000) once.accept("morning");
-        if (t>=26000 && !has(state,"found")) {
+        if (second && t>=26000 && !has(state,"found")) {
             once.accept("signal");
             if (t>=27000 && !has(state,"seen") && distance>10 &&
                 level.players().stream().noneMatch(other->other.getInventory().contains(stack->stack.is(Archive.PHOTO)))
@@ -163,7 +164,7 @@ final class Campaign {
             }
             if (distance<=10) state.putBoolean("found",true);
         }
-        if (inside) {
+        if (inside && second) {
             once.accept("entered");
             if (!choice && x<-4 && z>16 && y>=0 && y<=4 && !has(state,"chess")) {
                 var from=entrance.offset(-13,1,20);
@@ -190,8 +191,6 @@ final class Campaign {
             if (t>=45000) once.accept("sorry");
         }
         if (!second && t<50000) once.accept("dawn");
-        // A late arrival can still answer the telephone after the second night.
-        if (!second && inside) once.accept("ring");
         boolean chase=night && inside && t>=43000 && t<45000 && !has(state,personal(server,p,"caught"));
         encounter.chasing=chase;
         if (chase) {
@@ -199,7 +198,7 @@ final class Campaign {
             if (!state.contains(personal(server,p,"chaseStart"))) state.putLong(personal(server,p,"chaseStart"),level.getGameTime());
             if (level.getGameTime()-state.getLongOr(personal(server,p,"chaseStart"),0)>=35) once.accept("lunge");
         } else state.remove(personal(server,p,"chaseStart"));
-        boolean ringing=has(state,"ring")&&!has(state,"call");
+        boolean ringing=second && has(state,"ring")&&!has(state,"call");
         var phone=entrance.offset(-10,1,4);
         if (distance<40 && level.hasChunkAt(phone)) {
             var block=level.getBlockState(phone);
@@ -208,7 +207,7 @@ final class Campaign {
                 level.setBlockAndUpdate(phone,Archive.phone.defaultBlockState());
             }
             state.putBoolean("installed",true);
-            boolean lift=ringing && level.players().stream().anyMatch(other->other.distanceToSqr(Vec3.atCenterOf(phone))<400) && server.getTickCount()%125<55 && server.getTickCount()%10==0;
+            boolean lift=!second || ringing && level.players().stream().anyMatch(other->other.distanceToSqr(Vec3.atCenterOf(phone))<400) && server.getTickCount()%125<55 && server.getTickCount()%10==0;
             if (block.is(Archive.phone) && block.getValue(Telephone.LIFTED)!=lift)
                 level.setBlockAndUpdate(phone,block.setValue(Telephone.LIFTED,lift));
         }
@@ -233,6 +232,10 @@ final class Campaign {
         }
         if (!state.equals(old)) store.set(KEY,state.copy());
         boolean guide=!inside && (has(state,"seen")||has(state,"found"));
+        if (!second) {
+            goal=ThirdDay.goal(server,p,t,mask,has(state,"crafted"));
+            guide=!inside && (goal.contains("B0") || goal.contains("лікарн"));
+        }
         int flags=(inside?Link.Status.INSIDE:0)|(guide?Link.Status.GUIDE:0)|(ringing?Link.Status.RING:0)
             |(chase?Link.Status.CHASE:0)|(choice?Link.Status.ANSWERED:0);
         var status=new Link.Status(entrance,goal,distance,flags);

@@ -148,5 +148,20 @@
     "sounds": [
       "misterx:gasp"
     ]
+  },
+  "cold": {
+    "sounds": [
+      "misterx:cold"
+    ]
+  },
+  "lies": {
+    "sounds": [
+      "misterx:lies"
+    ]
+  },
+  "cry": {
+    "sounds": [
+      "misterx:cry"
+    ]
   }
 }

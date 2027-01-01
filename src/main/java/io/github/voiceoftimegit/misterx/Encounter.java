@@ -37,6 +37,7 @@ final class Encounter {
                     .getType()==HitResult.Type.MISS;
             if (!looking && gaze>0) remaining=0;
             if (looking && ++gaze>=40) {
+                ThirdDay.change(server,p,15);
                 remaining=0;
                 for (int dx:new int[]{7,-7,6,-6}) {
                     var point=door.offset(dx,0,4);

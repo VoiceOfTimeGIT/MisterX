@@ -28,6 +28,7 @@ final class StoryClock {
         var client = Minecraft.getInstance();
         if (client.level == null || client.player == null) return;
         int time = minutes(client.level.getOverworldClockTime());
+        time=Scenes.clock(time);
         int x = gui.guiWidth() - 48;
         int y = 5;
         for (var effect : client.player.getActiveEffects()) {

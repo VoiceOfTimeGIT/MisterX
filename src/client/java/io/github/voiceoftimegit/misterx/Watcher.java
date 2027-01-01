@@ -102,8 +102,18 @@ final class Watcher {
     void project(Minecraft mc, Vec3 at, int ticks, int role) {
         appear(mc,at,ticks);
         scripted = true;
+        if (role==3) {
+            float angle=parts.getFirst().getYRot();
+            clear(); feet=at; remaining=ticks; scripted=true;
+            part(mc.level,angle,0,.24f,.46f,.74f,.32f);
+            part(mc.level,angle,0,.93f,.51f,.51f,.51f);
+            for (int side:new int[]{-1,1}) part(mc.level,angle,.15f*side,0,.22f,.26f,.64f);
+            return;
+        }
         float yaw = parts.getFirst().getYRot();
         if (role == 1) {
+            part(mc.level,yaw,0,1.9f,.24f,.98f,.24f);
+            part(mc.level,yaw,0,2.8f,.55f,.54f,.53f);
             part(mc.level,yaw,0,.25f,.91f,.78f,.45f);
             part(mc.level,yaw,.18f,1.83f,.58f,.54f,.54f);
         } else if (role == 2) {
@@ -112,6 +122,15 @@ final class Watcher {
                 part(mc.level,yaw,side*.12f,2.22f,.08f,.065f,.53f);
                 ((BlockAccess) parts.getLast()).misterx$block(Blocks.SEA_LANTERN.defaultBlockState());
             }
+        }
+    }
+
+    void whiteEyes(Minecraft mc,Vec3 point,float yaw) {
+        clear();
+        feet=point;
+        for (int side:new int[]{-1,1}) {
+            part(mc.level,yaw,side*.125f,1.60f,.12f,.06f,.59f);
+            ((BlockAccess)parts.getLast()).misterx$block(Blocks.SEA_LANTERN.defaultBlockState());
         }
     }
 

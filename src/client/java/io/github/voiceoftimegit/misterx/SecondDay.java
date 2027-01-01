@@ -26,6 +26,11 @@ final class SecondDay {
             scenes.reset();
         });
         UseItemCallback.EVENT.register((player,level,hand) -> {
+            var held=player.getItemInHand(hand);
+            if (level.isClientSide() && (held.is(Archive.FAMILY)||held.is(Archive.NOTE))) {
+                Minecraft.getInstance().gui.setScreen(new FamilyPhoto(held.is(Archive.NOTE),scenes::scare));
+                return InteractionResult.SUCCESS;
+            }
             if (!player.getItemInHand(hand).is(Archive.PHOTO)) return InteractionResult.PASS;
             if (level.isClientSide() && door!=null)
                 Minecraft.getInstance().gui.setScreen(new ClueScreen(door,false,SecondDay::answer));
@@ -55,6 +60,7 @@ final class SecondDay {
     }
 
     void event(Link.Event event) {
+        if (event.name().startsWith("3/")) { scenes.third(event.name().substring(2),event.door()); return; }
         if (event.name().equals("hide")) {
             door=null;
             answered=false;

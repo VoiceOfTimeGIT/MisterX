@@ -36,7 +36,7 @@ public final class MisterXClient implements ClientModInitializer {
             if (ctx.client().player==null) return;
             String name=packet.name();
             if (name.startsWith("day1/")) scene(Story.Cue.valueOf(name.substring(5)));
-            else if (name.startsWith("read/")) Reader.effect(name.charAt(5)-'0',packet.door());
+            else if (name.startsWith("read/")) Reader.effect(Integer.parseInt(name.substring(5)),packet.door());
             else second.event(packet);
         });
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {

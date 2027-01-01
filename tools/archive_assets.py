@@ -60,7 +60,7 @@ for name, label in names.items():
         d.line((14,15,18,15),'white')
     icon.save(base/f'textures/item/{name}.png')
 
-for n, symbol in enumerate(['X','♚','III','04','05','REC','M/O','X','X-29'],1):
+for n, symbol in enumerate(['X','♚','III','04','05','REC','M/O','X','X-29','М','О'],1):
     key = f'file_{n}'
     lang['block.misterx.'+key] = f'Документ №{n}'
     save(base/f'blockstates/{key}.json', {'variants':{'':{'model':'misterx:block/'+key}}})
@@ -71,7 +71,7 @@ for n, symbol in enumerate(['X','♚','III','04','05','REC','M/O','X','X-29'],1)
     save(base/f'models/block/{key}.json',dict(textures=dict(particle=texture,page=texture),
          elements=[{'from':[2,0,3],'to':[14,0.65,13],'faces':faces}]))
     red = '#882e23'
-    accent = [red,'#493a2f','#425c44','#4e555c','#856338','#444141',red,red,'#146566'][n-1]
+    accent = [red,'#493a2f','#425c44','#4e555c','#856338','#444141',red,red,'#146566','#60365e','#78262a'][n-1]
     paper = Image.new('RGB',(32,32),accent)
     d = ImageDraw.Draw(paper)
     d.rectangle((2,1,30,29),'#e4d3a9')
@@ -114,7 +114,7 @@ for n, symbol in enumerate(['X','♚','III','04','05','REC','M/O','X','X-29'],1)
     else:
         d.text((35,40),symbol,'#efdbb1',font(15),anchor='mm')
     d.rounded_rectangle((18,0,26,24),4,outline='#686358',width=2)
-    d.text((35,83),f'0{n}',accent,font(20),anchor='mm')
+    d.text((35,83),f'{n:02}',accent,font(20),anchor='mm')
     d.text((35,100),f'{min(13+n,21) if n!=9 else 20}.11',accent,font(9),anchor='mm')
     for _ in range(45):
         x,y = rng.randrange(11,57),rng.randrange(112,202)
@@ -126,7 +126,8 @@ for n, symbol in enumerate(['X','♚','III','04','05','REC','M/O','X','X-29'],1)
     sheet.save(base/f'textures/gui/{key}.png')
 
 for locale in ('en_us','uk_ua'):
-    save(base/f'lang/{locale}.json',lang)
+    path = base/f'lang/{locale}.json'
+    save(path,{**(json.loads(path.read_text()) if path.exists() else {}),**lang})
 recipe = base.parents[1]/'data/misterx/recipe/serum.json'
 recipe.parent.mkdir(parents=True,exist_ok=True)
 save(recipe,dict(type='minecraft:crafting_shaped',pattern=['RIR','GSG','VFV'],

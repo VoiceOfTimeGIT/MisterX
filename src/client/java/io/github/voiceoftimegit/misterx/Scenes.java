@@ -32,6 +32,7 @@ final class Scenes {
 
     void reset() {
         queue.clear();
+        resetThird();
         child.clear(); mother.clear(); father.clear(); hunter.clear();
         door=null;
         eyes=pursuer=null;
@@ -154,6 +155,7 @@ final class Scenes {
 
     private void midnight() {
         queue.clear();
+        resetThird();
         fatherTime=gaze=0;
         father.clear();
         SecondDay.frozen=180;
@@ -208,6 +210,7 @@ final class Scenes {
     void tick(Minecraft client) {
         if (door==null || mc.player==null || mc.level==null || mc.isPaused()) return;
         ticks++;
+        tickThird();
         typed++;
         if (SecondDay.glitch>0) SecondDay.glitch--;
         if (SecondDay.frozen>0) SecondDay.frozen--;
@@ -263,17 +266,218 @@ final class Scenes {
             String text="ЛІКАРНЯ №29 • Психіатричне відділення";
             g.text(mc.font,text,(w-mc.font.width(text))/2,h/3,0xffebdfcf);
         }
-        if (objective.isEmpty()) return;
-        String line=objective.substring(0,Math.min(typed,objective.length()));
-        int bottom=guide?60:36;
-        int end=Math.max(151,mc.font.width(objective)+24);
+        drawThird(g,w,h);
+        String display=lie>0?"Знищ рецепт сироватки":objective;
+        if (display.isEmpty()) return;
+        String[] lines=display.split("\n");
+        String line=lines[0].substring(0,Math.min(lie>0?100:typed,lines[0].length()));
+        int bottom=(guide?60:36)+12*(lines.length-1);
+        int end=151;
+        for (var row:lines) end=Math.max(end,mc.font.width(row)+26);
         g.fill(5,5,end,bottom,0xcc151317);
         g.fill(5,5,7,bottom,0xffb0403a);
         g.text(mc.font,(night?"НІЧ ":"ДЕНЬ ")+(t/24000+1)+"   /   MISTER X",13,10,night?0xffff645e:0xffefa090,false);
         g.text(mc.font,"› "+line,13,23,chase?0xffff584b:0xfff9ede1,false);
+        for (int i=1;i<lines.length;i++) g.text(mc.font,lines[i],13,23+12*i,0xffd3c6bc,false);
         if (guide) {
             g.text(mc.font,"X "+door.getX()+"   Z "+door.getZ(),13,35,0xffd3c6bc,false);
             g.text(mc.font,"Відстань  "+distance+" м",13,47,0xffd3c6bc,false);
+        }
+    }
+
+    private final DoubleVision doubleVision=new DoubleVision();
+    private static int reversal,broken;
+    private int lie,drink,delirium,red,stare,carrier;
+    private boolean knocking;
+    private void resetThird() {
+        doubleVision.clear();
+        knocking=false;
+        reversal=broken=lie=drink=delirium=red=stare=carrier=0;
+    }
+    static int clock(int time) {
+        if (broken>0) return broken>120?240:broken>100?241:239;
+        return reversal>0?Math.floorMod(1260-(240-reversal)/3,1440):time;
+    }
+    void scare() { blackout=48; sound("gasp"); }
+    private void knocks(Vec3 at,int start) {
+        for (int i=0;i<3;i++) later(start+16*i,()->{ if (knocking) Reader.sound("knock",at); });
+    }
+    private Vec3 window() {
+        var p=mc.player;
+        for (var block:BlockPos.withinManhattan(p.blockPosition().above(),7)) {
+            var state=mc.level.getBlockState(block);
+            if (!(state.getBlock() instanceof net.minecraft.world.level.block.IronBarsBlock)
+                && !state.is(net.minecraft.world.level.block.Blocks.GLASS)
+                && !(state.getBlock() instanceof net.minecraft.world.level.block.StainedGlassBlock)) continue;
+            var direction=Vec3.atCenterOf(block).subtract(p.getEyePosition()).multiply(1,0,1).normalize();
+            if (direction.dot(p.getViewVector(1))>.3) return Vec3.atBottomCenterOf(block.below()).add(direction);
+        }
+        return ahead(3,-1);
+    }
+
+    void third(String name,BlockPos at) {
+        Vec3 pos=Vec3.atCenterOf(at);
+        switch (name) {
+            case "morning" -> {
+                Voice.X.say("Ти вижив... Я думав, вони тебе забрали.");
+                later(80,()->Voice.X.say("У підвалі залишилося дещо важливе. Лікар хотів мені допомогти."));
+            }
+            case "serum" -> {
+                Voice.X.say("Ти справді це зробив... Тепер у мене є шанс.");
+                later(80,()->{ Voice.O.say("Велика помилка."); blackout=20; });
+            }
+            case "lies" -> {
+                Reader.sound("lies",ahead(-2,0));
+                Voice.M.say("Він знову тобі бреше. Ти нічого про нього не знаєш.");
+                lie=145;
+                later(63,()->Voice.M.say("Ми намагалися його врятувати."));
+                later(145,()->Voice.X.say("Не слухай її!"));
+            }
+            case "gift" -> {
+                sound("knock");
+                Voice.M.say("Я залишила тобі гостинець. "+at.getX()+" / "+at.getY()+" / "+at.getZ());
+            }
+            case "drink" -> {
+                drink=1200;
+                mc.player.sendOverlayMessage(Component.literal("Позначений").withColor(Voice.O.color));
+                Voice.M.say("Розумничка...");
+                later(70,()->Voice.O.say("Тепер ми бачимо тебе краще."));
+            }
+            case "echo" -> Reader.sound("distant_whisper",ahead(-2,0));
+            case "strong" -> { sound("pulse"); child.project(mc,ahead(4,1),45,0); }
+            case "rain" -> Voice.M.say("Я знаю, де ти живеш.");
+            case "knock" -> {
+                knocking=true;
+                knocks(pos,1);
+                knocks(pos,200);
+                later(238,()->{
+                    if (knocking) {
+                        Reader.sound("cold",pos);
+                        Voice.M.say("Відчини... Мені холодно...");
+                    }
+                });
+                later(289,()->{ if (knocking) Voice.X.say("ЦЕ НЕ Я. НЕ ВІДЧИНЯЙ."); });
+            }
+            case "ignored" -> {
+                knocking=false;
+                Voice.M.say("Невихований хлопчик.");
+                audio.footsteps(true);
+            }
+            case "opened" -> {
+                knocking=false;
+                mother.project(mc,pos.add(0,-.5,0),26,1);
+                sound("slam");
+                later(20,this::scare);
+            }
+            case "delirium" -> {
+                delirium=reversal=240;
+                audio.footsteps(false);
+                imitate("block.chest.open",ahead(-2,1));
+                later(45,()->imitate("block.wood.step",mc.player.position().add(0,4,0)));
+                later(83,()->imitate("entity.creeper.primed",ahead(-1,0)));
+                later(112,()->child.project(mc,window(),56,0));
+            }
+            case "mirror" -> doubleVision.start(mc,ahead(5,0),false);
+            case "eyes" -> { stare=85; Voice.O.say("Дивись мені в очі."); sound("tension"); }
+            case "safe" -> { stare=0; sound("distorted_echo"); }
+            case "taken" -> { stare=0; blackout=35; sound("slam"); Voice.X.say("Чорний король. Зроби хід."); }
+            case "free" -> { sound("incident_2"); Voice.X.say("Ходімо звідси."); }
+            case "family" -> {
+                red=225;
+                Voice.M.say("Він наш син.");
+                later(38,()->Voice.O.say("А ти будеш наступним."));
+                later(76,()->Voice.X.say("Залиште його в спокої!"));
+                later(117,()->Voice.M.say("Мовчи. Ти завжди був невдячним."));
+                later(160,()->{
+                    Voice.X.say("Я НЕ ХОЧУ БІЛЬШЕ БУТИ З ВАМИ!");
+                    sound("cry");
+                    child.project(mc,ahead(3,0),65,3);
+                    mother.project(mc,ahead(4,-1),65,1);
+                    father.project(mc,ahead(4,1),65,2);
+                });
+            }
+            case "carrier","witness" -> {
+                audio.quiet(180);
+                broken=140;
+                for (int n=0;n<5;n++) later(n*32+1,()->mc.getSoundManager().play(
+                    new net.minecraft.client.resources.sounds.SimpleSoundInstance(Archive.id("pulse"),
+                    net.minecraft.sounds.SoundSource.PLAYERS,.8f,1,net.minecraft.util.RandomSource.create(),
+                    false,0,net.minecraft.client.resources.sounds.SoundInstance.Attenuation.NONE,0,0,0,true)));
+                Voice.O.say("Цей підійде.");
+                later(35,()->Voice.M.say("Так... Він достатньо сильний."));
+                later(69,()->Voice.X.say("НІ! ТІЛЬКИ НЕ ЙОГО!"));
+                if (name.equals("carrier")) {
+                    carrier=160;
+                    later(80,()->doubleVision.start(mc,ahead(4,0),true));
+                    later(205,()->Voice.X.say("Тепер ти розумієш? Їм потрібне нове тіло. Твоє."));
+                } else {
+                    mother.project(mc,pos.add(1,-.5,1),160,1);
+                    father.project(mc,pos.add(-1,-.5,1),160,2);
+                    for (int i=0;i<160;i++) later(i,()->mc.level.addParticle(net.minecraft.core.particles.ParticleTypes.SMOKE,
+                        pos.x+Math.random()-.5,pos.y+Math.random(),pos.z+Math.random()-.5,0,.04,0));
+                }
+            }
+            case "dawn" -> Voice.X.say("Я довго не зможу їх стримувати. Залишилося дві ночі. Підготуйся.");
+        }
+    }
+    private void imitate(String id,Vec3 at) {
+        mc.getSoundManager().play(new net.minecraft.client.resources.sounds.SimpleSoundInstance(
+            Identifier.withDefaultNamespace(id),net.minecraft.sounds.SoundSource.HOSTILE,.85f,1,
+            net.minecraft.util.RandomSource.create(),false,0,net.minecraft.client.resources.sounds.SoundInstance.Attenuation.LINEAR,
+            at.x,at.y,at.z,false));
+    }
+    private void tickThird() {
+        if (doubleVision.tick(mc)) scare();
+        if (lie>0 && --lie%24==0) SecondDay.glitch=5;
+        if (drink>0) {
+            drink--;
+            if (drink>1100) mc.player.setXRot(mc.player.getXRot()+(float)Math.sin(drink*.19)*.28f);
+            if (drink<=900 && drink>600 && drink%80==0) sound("reverse_whisper");
+            if (drink<=600 && drink>300 && drink%90==0) child.project(mc,ahead(4,1),40,0);
+            if (drink==220) scare();
+        }
+        if (carrier>0 && --carrier<90) mc.player.setXRot(mc.player.getXRot()+(carrier%2==0?.48f:-.48f));
+        if (broken>0 && --broken==80) SecondDay.glitch=81;
+        if (reversal>0) reversal--;
+        if (delirium>0) delirium--;
+        if (red>0) red--;
+        if (stare>0) stare--;
+    }
+    private void drawThird(GuiGraphicsExtractor g,int w,int h) {
+        int x=w/2,y=h/2;
+        if (drink>900 && drink<=1100) g.fill(0,0,w,h,0x55338562);
+        if (red>0) g.fill(0,0,w,h,0x78a20000);
+        if (delirium>120) {
+            g.fill(x-93,h-24,x+93,h,0xff090709);
+            g.text(mc.font,"Чуже тіло",x-25,h-19,0xffdd9999);
+        } else if (delirium>60) {
+            g.fill(0,0,w,h,0xac5a0000);
+            g.text(mc.font,"Ви померли!",x-33,y-20,0xffffffff);
+        }
+        if (stare>0) {
+            g.fill(0,0,w,h,0xe9040306);
+            for (int side:new int[]{-1,1}) {
+                int u=x+side*30;
+                g.fill(u-12,y-3,u+12,y+3,0xffffffff);
+                g.fill(u-3,y-3,u+3,y+3,0xff171216);
+            }
+        }
+        if (carrier>0) {
+            var rng=new java.util.Random(2917241632L);
+            for (int i=0;i<22;i++) {
+                int d=rng.nextInt(h), slope=rng.nextInt(3)-1;
+                int length=26+rng.nextInt(45);
+                for (int j=0;j<length;j++) {
+                    int u=i%2==0?j:w-1-j;
+                    if (j%6==0) slope=rng.nextInt(3)-1;
+                    d+=slope;
+                    if (j*160<length*(160-carrier)) {
+                        g.fill(u,d,u+1,d+(j<length/3?3:2),0xed070308);
+                        if (j%17==9) for (int b=0;b<8;b++)
+                            g.fill(u+b,d-b,u+b+1,d-b+1,0xbb080208);
+                    }
+                }
+            }
         }
     }
 }

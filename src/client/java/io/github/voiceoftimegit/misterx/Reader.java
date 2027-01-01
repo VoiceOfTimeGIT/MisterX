@@ -116,7 +116,7 @@ final class Reader extends Screen {
         else {
             var p = minecraft.player;
             Vec3 behind = p.getEyePosition().subtract(p.getViewVector(1).scale(2));
-            sound("incident_"+(index+1), index == 0 ? behind : null);
+            sound(index>=9?"tension":"incident_"+(index+1), index == 0 ? behind : null);
         }
     }
 
@@ -127,7 +127,7 @@ final class Reader extends Screen {
         g.blit(GuiPipeline.TEXTURED, Archive.id("textures/gui/file_"+(index+1)+".png"),
             x,y,0,0,304,216,304,216);
         int ink=0xff332a25, red=0xff872d27;
-        g.text(font,"ЛІКАРНЯ №29    /    АРХІВ    •    0"+(index+1),x+72,y+14,red,false);
+        g.text(font,"ЛІКАРНЯ №29    /    АРХІВ    •    "+(index<9?"0":"")+(index+1),x+72,y+14,red,false);
         g.text(font,title,x+72,y+30,ink,false);
         if (index == 8 && page+1 == pages()) recipe(g,x+72,y+53);
         else for (int i=0;i<ROWS && page*ROWS+i<lines.size();i++)

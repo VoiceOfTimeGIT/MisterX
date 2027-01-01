@@ -43,6 +43,10 @@ public class CoopTest implements FabricClientGameTest {
         c.waitFor(mc->chat(mc,"ЗАМОВКНИ."),1200);
         System.out.println(c.takeScreenshot("guest"));
         mark("voices");
+        c.waitFor(mc->chat(mc,"Ти вижив"),3000);
+        mark("third");
+        c.waitFor(mc->chat(mc,"Твоє."),3000);
+        mark("carrier");
         c.waitFor(mc->Files.exists(dir.resolve("passed")),1800);
         c.runOnClient(mc->mc.disconnect(new TitleScreen(),false));
         c.waitFor(mc->mc.getConnection()==null,300);
@@ -94,6 +98,60 @@ public class CoopTest implements FabricClientGameTest {
                     if (state.getBooleanOr(Campaign.personal(s,p,"caught"),false)==p.getUUID().equals(host))
                         throw new AssertionError("chase scope");
                 }
+            });
+            time.accept(48000);
+            c.waitFor(mc->chat(mc,"Ти вижив") && Files.exists(dir.resolve("third")),1800);
+            server.runOnServer(s->{
+                for (var p:s.overworld().players()) {
+                    p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+                    if (!p.getUUID().equals(host)) ThirdDay.change(s,p,70);
+                }
+            });
+            var front=server.computeOnServer(s->Hospital.entrance(s).orElseThrow().offset(0,0,6));
+            server.runOnServer(s->{
+                for (var p:s.overworld().players()) p.teleportTo(front.getX()+.5,front.getY(),front.getZ()-2.5);
+                var block=net.minecraft.world.level.block.Blocks.OAK_DOOR.defaultBlockState();
+                s.overworld().setBlock(front,block,2);
+                s.overworld().setBlock(front.above(),block.setValue(net.minecraft.world.level.block.DoorBlock.HALF,
+                    net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER),2);
+            });
+            c.waitTicks(40);
+            time.accept(61500);
+            c.waitTicks(30);
+            c.runOnClient(mc->mc.gameMode.useItemOn(mc.player,net.minecraft.world.InteractionHand.MAIN_HAND,
+                new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(front),
+                    net.minecraft.core.Direction.UP,front,false)));
+            c.waitTicks(25);
+            server.runOnServer(s->{
+                var data=s.getCommandStorage().get(ThirdDay.KEY);
+                for (var p:s.overworld().players()) if (ThirdDay.infection(data,p)!=(host.equals(p.getUUID())?15:70))
+                    throw new AssertionError("shared door affected wrong player");
+                s.overworld().setBlockAndUpdate(front,net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+            });
+            mark("door");
+            time.accept(64500);
+            c.waitTicks(50);
+            time.accept(66000);
+            c.waitTicks(120);
+            server.runOnServer(s->{
+                var data=s.getCommandStorage().get(ThirdDay.KEY);
+                if (!data.contains("captive")) throw new AssertionError("missing captive");
+                var tile=Hospital.entrance(s).orElseThrow().offset(13,-6,19);
+                for (var p:s.overworld().players()) if (!p.getUUID().toString().equals(data.getStringOr("captive",""))) {
+                    p.teleportTo(tile.getX()+1.5,tile.getY(),tile.getZ()+1.5);
+                    net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.invoker().interact(p,p.level(),
+                        net.minecraft.world.InteractionHand.MAIN_HAND,new net.minecraft.world.phys.BlockHitResult(
+                            net.minecraft.world.phys.Vec3.atCenterOf(tile),net.minecraft.core.Direction.UP,tile,false));
+                }
+                if (s.getCommandStorage().get(ThirdDay.KEY).contains("captive")) throw new AssertionError("rescue");
+            });
+            mark("rescue");
+            time.accept(70000);
+            c.waitFor(mc->Files.exists(dir.resolve("carrier")),1800);
+            c.runOnClient(mc->{ if (chat(mc,"Твоє.")) throw new AssertionError("two carriers"); });
+            server.runOnServer(s->{
+                var data=s.getCommandStorage().get(ThirdDay.KEY);
+                if (host.toString().equals(data.getStringOr("carrier",""))) throw new AssertionError("selection");
             });
             mark("passed");
             c.waitFor(mc->Files.exists(dir.resolve("finished")),600);

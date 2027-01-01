@@ -395,4 +395,31 @@ final class HospitalBuilding {
             put(side*9,-5,22,SOUL_LANTERN);
         }
     }
+    void age() {
+        String[][] notes={{"МАМО,","ПЕРЕСТАНЬ"},{"ВІН","ДИВИТЬСЯ"},{"НАС ТРОЄ",""},{"Я ДОСІ ТУТ",""},{"НЕ ДАЙ ЇМ","НОВЕ ТІЛО"}};
+        for (int i=0;i<notes.length;i++) {
+            int z=2+i*4;
+            if (level.isEmptyBlock(origin.offset(-3,-4,z)) && level.getBlockState(origin.offset(-4,-4,z)).isSolid())
+                sign(-3,-4,z,Direction.EAST,notes[i][0],notes[i][1]);
+            if (level.isEmptyBlock(origin.offset(2,-2,z))) put(2,-2,z,COBWEB);
+            if (level.isEmptyBlock(origin.offset(i%2,-5,z))) put(i%2,-5,z,CARPET.black());
+        }
+        for (int z:new int[]{2,3,12,13,22,23})
+            if (level.getBlockState(origin.offset(0,-1,z)).is(SEA_LANTERN)) put(0,-1,z,DARK);
+        if (level.getBlockState(origin.offset(-12,2,19)).is(DYED_CANDLE.white()) && level.isEmptyBlock(origin.offset(-12,2,20))) {
+            put(-12,2,19,AIR);
+            put(-12,2,20,DYED_CANDLE.white());
+        }
+        for (int i=9;i<=10;i++) {
+            var pos=ThirdDay.file(origin.above(),i);
+            if (level.isEmptyBlock(pos) && level.isEmptyBlock(pos.below())) {
+                level.setBlockAndUpdate(pos.below(),SMOOTH_QUARTZ.defaultBlockState());
+                level.setBlockAndUpdate(pos,Archive.FILES.get(i).defaultBlockState());
+            }
+        }
+        for (int x=12;x<=14;x++) {
+            var tile=origin.offset(x,-5,19);
+            if (level.isEmptyBlock(tile)) level.setBlockAndUpdate(tile,(x==13?POLISHED_BLACKSTONE:QUARTZ_BLOCK).defaultBlockState());
+        }
+    }
 }
