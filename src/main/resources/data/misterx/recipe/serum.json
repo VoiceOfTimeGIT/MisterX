@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "RIR",
+    "GSG",
+    "VFV"
+  ],
+  "key": {
+    "R": "minecraft:redstone",
+    "I": "misterx:injector",
+    "G": "minecraft:gold_ingot",
+    "S": "misterx:stabilizer",
+    "V": "minecraft:glass",
+    "F": "minecraft:iron_ingot"
+  },
+  "result": {
+    "id": "misterx:serum"
+  }
+}

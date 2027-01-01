@@ -63,5 +63,50 @@
     "sounds": [
       "misterx:knock"
     ]
+  },
+  "fold": {
+    "sounds": [
+      "misterx:fold"
+    ]
+  },
+  "unfold": {
+    "sounds": [
+      "misterx:unfold"
+    ]
+  },
+  "incident_1": {
+    "sounds": [
+      "misterx:incident_1"
+    ]
+  },
+  "incident_2": {
+    "sounds": [
+      "misterx:incident_2"
+    ]
+  },
+  "incident_3": {
+    "sounds": [
+      "misterx:incident_3"
+    ]
+  },
+  "incident_4": {
+    "sounds": [
+      "misterx:incident_4"
+    ]
+  },
+  "incident_5": {
+    "sounds": [
+      "misterx:incident_5"
+    ]
+  },
+  "incident_9": {
+    "sounds": [
+      "misterx:incident_9"
+    ]
+  },
+  "incident_6": {
+    "sounds": [
+      "misterx:incident_6"
+    ]
   }
 }

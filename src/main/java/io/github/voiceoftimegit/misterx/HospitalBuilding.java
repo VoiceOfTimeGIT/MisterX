@@ -288,6 +288,12 @@ final class HospitalBuilding {
         put(x+1,y+1,z+2,COBWEB);
     }
 
+    private void stock(int x, int y, int z, net.minecraft.world.item.Item item, int count) {
+        if (level.getBlockEntity(origin.offset(x,y,z)) instanceof net.minecraft.world.Container container) {
+            for (int i=0; i<count; i++) container.setItem(11+i*2, new net.minecraft.world.item.ItemStack(item));
+        }
+    }
+
     private void furnishings() {
         String[][] names = {
             {"Лабораторія","Склад","Процедурна","Спостереження","Ізолятор М","Ізолятор О"},
@@ -357,11 +363,14 @@ final class HospitalBuilding {
         bed(15,6,13,Direction.EAST,BED.lightGray());
         put(16,7,10,CAULDRON);
         desk(-12,6,20);
-        put(-12,8,19,AIR);
         box(-17,7,17,-17,10,23,BOOKSHELF);
         box(-15,7,17,-14,8,17,BARREL);
         put(-14,9,17,SKELETON_SKULL);
         box(-11,7,19,-9,7,21,CARPET.red());
+        box(-11,7,19,-11,7,22,DARK_OAK_PLANKS);
+        put(-10,7,20,AIR);
+        for (int i=0;i<8;i++) put(-12+i%2,8,19+i/2,Archive.FILES.get(i));
+        stock(-11,7,10,Archive.BOTTLE,3);
 
         // Underground treatment wing.
         counter(-17,-6,4);
@@ -370,6 +379,11 @@ final class HospitalBuilding {
         counter(-17,-6,12);
         theatre(-11,12);
         put(-7,-5,14,LECTERN);
+        put(-8,-5,14,SMOOTH_QUARTZ);
+        put(-8,-4,14,Archive.FILES.get(8));
+        put(-9,-5,6,BARREL);
+        stock(-9,-5,6,Archive.STABILIZER,3);
+        stock(8,-5,2,Archive.INJECTOR,3);
         desk(12,-6,12);
         box(6,-4,16,16,-3,16,STAINED_GLASS.gray());
         for (int side : new int[]{-1,1}) {

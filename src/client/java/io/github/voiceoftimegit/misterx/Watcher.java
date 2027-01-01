@@ -78,16 +78,22 @@ final class Watcher {
                     || !mc.level.isEmptyBlock(base) || !mc.level.isEmptyBlock(base.above())
                     || !mc.level.isEmptyBlock(base.above(2))
                     || !visible(mc, center.add(0, 1.45, 0)) || !visible(mc, center.add(0, .65, 0))) continue;
-            feet = center;
-            remaining = preview ? 200 : 600;
-            float yaw = (float) Math.toDegrees(Math.atan2(center.x-player.getX(), player.getZ()-center.z));
-            part(mc.level, yaw, 0, 1.88f, .54f, .54f, .5f);
-            part(mc.level, yaw, 0, .92f, .54f, .97f, .3f);
-            for (int side : new int[] {-1, 1}) {
-                part(mc.level, yaw, side*.36f, .66f, .19f, 1.2f, .25f);
-                part(mc.level, yaw, side*.15f, 0, .24f, .93f, .26f);
-            }
+            appear(mc, center, preview ? 200 : 600);
             return;
+        }
+    }
+
+    void appear(Minecraft mc, Vec3 center, int duration) {
+        clear();
+        var player = mc.player;
+        feet = center;
+        remaining = duration;
+        float yaw = (float) Math.toDegrees(Math.atan2(center.x-player.getX(), player.getZ()-center.z));
+        part(mc.level, yaw, 0, 1.88f, .54f, .54f, .5f);
+        part(mc.level, yaw, 0, .92f, .54f, .97f, .3f);
+        for (int side : new int[] {-1, 1}) {
+            part(mc.level, yaw, side*.36f, .66f, .19f, 1.2f, .25f);
+            part(mc.level, yaw, side*.15f, 0, .24f, .93f, .26f);
         }
     }
 

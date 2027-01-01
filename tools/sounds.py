@@ -9,7 +9,8 @@ root = Path(__file__).resolve().parents[1] / "src/main/resources/assets/misterx"
 (root / "sounds").mkdir(parents=True, exist_ok=True)
 rng = np.random.default_rng(1290)
 rate = 32000
-events = {}
+manifest = root / "sounds.json"
+events = json.loads(manifest.read_text()) if manifest.exists() else {}
 
 
 def timeline(seconds):
