@@ -47,7 +47,11 @@ public final class MisterXClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registry) ->
             dispatcher.register(ClientCommands.literal("misterx")
-                .then(ClientCommands.literal("hospital").executes(context -> {
+                .then(ClientCommands.literal("hospital")
+                    .then(ClientCommands.literal("repair").executes(context -> {
+                        SecondDay.answer("repair");
+                        return 1;
+                    })).executes(context -> {
                     SecondDay.answer("hospital");
                     return 1;
                 }))

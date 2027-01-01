@@ -16,7 +16,7 @@ import net.minecraft.world.level.block.entity.SignText;
 import net.minecraft.world.level.block.entity.SignTextSlot;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
-import net.minecraft.world.level.levelgen.Heightmap;
+
 
 // Local origin is the center of the entrance floor. Positive Z leads into the building.
 final class HospitalBuilding {
@@ -32,7 +32,7 @@ final class HospitalBuilding {
     HospitalBuilding(ServerLevel level, BlockPos origin) {
         this.level = level;
         this.origin = origin;
-        approach = level.getHeight(Heightmap.Types.OCEAN_FLOOR,origin.getX(),origin.getZ()-8)-origin.getY()-1;
+        approach = Hospital.terrain(level,origin.getX(),origin.getZ()-8)-origin.getY();
         wear = new Random(origin.asLong());
     }
 
@@ -85,7 +85,7 @@ final class HospitalBuilding {
     private void foundation() {
         for (int x=-20;x<=20;x++) for (int z=-12;z<=26;z++) {
             if (z < -4 && Math.abs(x)>6) continue;
-            int height = level.getHeight(Heightmap.Types.OCEAN_FLOOR,origin.getX()+x,origin.getZ()+z)-origin.getY()-1;
+            int height = Hospital.terrain(level,origin.getX()+x,origin.getZ()+z)-origin.getY();
             int top = z < -4 ? approach : -1;
             for (int y=Math.max(level.getMinY()-origin.getY(),Math.max(-18,height));y<=top;y++) put(x,y,z,stone());
             for (int y=top+1;y<=18;y++) {

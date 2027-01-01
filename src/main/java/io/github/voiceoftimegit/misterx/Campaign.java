@@ -23,9 +23,12 @@ final class Campaign {
 
     static void answer(MinecraftServer server,ServerPlayer player,String key) {
         var door=Hospital.entrance(server).orElse(null);
+        if (key.equals("repair")) {
+            Hospital.repair(server,player);
+            return;
+        }
         if (key.equals("hospital")) {
-            player.sendSystemMessage(Component.literal(door==null?"Лікарню не знайдено. Створіть новий світ із модом.":
-                "Вхід до лікарні (Верхній світ): "+door.toShortString()));
+            player.sendSystemMessage(Component.literal(Hospital.status(server)));
             return;
         }
         if (door==null || !player.isAlive() || player.isSpectator() || player.level()!=server.overworld()) return;
