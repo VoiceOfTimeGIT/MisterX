@@ -37,7 +37,7 @@ final class Reader extends Screen {
             if (index < 0 || player.isSpectator()) return InteractionResult.PASS;
             if (level.isClientSide()) {
                 var mc = Minecraft.getInstance();
-                if (mc.gui.screen() == null && mc.getSingleplayerServer() != null)
+                if (mc.gui.screen() == null)
                     mc.gui.setScreen(new Reader(index));
             }
             return InteractionResult.SUCCESS;
@@ -105,22 +105,19 @@ final class Reader extends Screen {
     @Override public void onClose() {
         super.onClose();
         sound("fold", null);
-        var server = minecraft.getSingleplayerServer();
-        if (server == null || page+1 != pages()) return;
-        server.execute(() -> {
-            if (!Archive.markRead(server,index)) return;
-            var door = Hospital.entrance(server).orElseThrow().offset(-4,6,20);
-            minecraft.execute(() -> {
-                if (minecraft.getSingleplayerServer() != server || minecraft.player == null) return;
-                if (index == 6) darkness = 64;
-                else if (index == 7) FIGURE.appear(minecraft, Vec3.atBottomCenterOf(door), 120);
-                else {
-                    var p = minecraft.player;
-                    Vec3 behind = p.getEyePosition().subtract(p.getViewVector(1).scale(2));
-                    sound("incident_"+(index+1), index == 0 ? behind : null);
-                }
-            });
-        });
+        if (page+1 == pages()) SecondDay.answer("read/"+index);
+    }
+
+    static void effect(int index,net.minecraft.core.BlockPos entrance) {
+        var door = entrance.offset(-4,6,20);
+        var minecraft=Minecraft.getInstance();
+        if (index == 6) darkness = 64;
+        else if (index == 7) FIGURE.appear(minecraft, Vec3.atBottomCenterOf(door), 120);
+        else {
+            var p = minecraft.player;
+            Vec3 behind = p.getEyePosition().subtract(p.getViewVector(1).scale(2));
+            sound("incident_"+(index+1), index == 0 ? behind : null);
+        }
     }
 
     @Override public void extractRenderState(GuiGraphicsExtractor g) {

@@ -3,6 +3,7 @@ package io.github.voiceoftimegit.misterx;
 import io.github.voiceoftimegit.misterx.mixin.ChatAccess;
 import net.minecraft.client.multiplayer.chat.GuiMessage;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -29,8 +30,15 @@ public final class MisterXClient implements ClientModInitializer {
     public void onInitializeClient() {
         StoryClock.register();
         Reader.register();
-        new SecondDay(audio);
-        new Story(this::scene);
+        var second = new SecondDay(audio);
+        ClientPlayNetworking.registerGlobalReceiver(Link.Status.TYPE,(packet,ctx)->second.status(packet));
+        ClientPlayNetworking.registerGlobalReceiver(Link.Event.TYPE,(packet,ctx)->{
+            if (ctx.client().player==null) return;
+            String name=packet.name();
+            if (name.startsWith("day1/")) scene(Story.Cue.valueOf(name.substring(5)));
+            else if (name.startsWith("read/")) Reader.effect(name.charAt(5)-'0',packet.door());
+            else second.event(packet);
+        });
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
             reset();
             client.getSoundManager().addListener(audio);
@@ -40,21 +48,7 @@ public final class MisterXClient implements ClientModInitializer {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registry) ->
             dispatcher.register(ClientCommands.literal("misterx")
                 .then(ClientCommands.literal("hospital").executes(context -> {
-                    Minecraft mc = Minecraft.getInstance();
-                    var server = mc.getSingleplayerServer();
-                    if (server == null) {
-                        context.getSource().sendFeedback(Component.literal("Доступно в одиночній грі."));
-                        return 0;
-                    }
-                    server.execute(() -> {
-                        String message = Hospital.entrance(server)
-                            .map(pos -> "Вхід до лікарні (Верхній світ): " + pos.toShortString())
-                            .orElse("Лікарню не знайдено. Створи новий світ із модом.");
-                        mc.execute(() -> {
-                            if (mc.player != null && mc.getSingleplayerServer() == server)
-                                mc.player.sendSystemMessage(Component.literal(message));
-                        });
-                    });
+                    SecondDay.answer("hospital");
                     return 1;
                 }))
                 .then(ClientCommands.literal("voices").executes(context -> {

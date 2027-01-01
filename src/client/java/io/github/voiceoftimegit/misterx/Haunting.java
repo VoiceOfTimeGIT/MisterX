@@ -72,7 +72,7 @@ final class Haunting implements SoundEventListener {
 
     private void imitate(String id) {
         long time = mc.level.getOverworldClockTime();
-        if (!mc.hasSingleplayerServer() || time < 8000 || time >= 10000 || ticks < nextEcho) return;
+        if (time < 8000 || time >= 10000 || ticks < nextEcho) return;
         nextEcho = ticks + 180 + random.nextInt(140);
         int delay = 40 + random.nextInt(51);
         Vec3 pos = offset(6+random.nextInt(4), 150+random.nextInt(60));

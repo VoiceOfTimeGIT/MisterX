@@ -1,45 +1,26 @@
 package io.github.voiceoftimegit.misterx;
 
-import java.util.function.Consumer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
-// Only the integrated server writes these flags. Each save has its own timeline.
+// Only the server writes these flags. Each save has its own timeline.
 final class Story {
     private static final Identifier KEY = Identifier.fromNamespaceAndPath("misterx", "story");
     enum Cue { JOIN, ACTIVITY, WATCHER, SILENCE, DOOR, WAKE, GREETING, LEAVE, PRESENCE }
 
-    private final Consumer<Cue> receiver;
-
-    Story(Consumer<Cue> receiver) {
-        this.receiver = receiver;
+    Story() {
         ServerTickEvents.END_SERVER_TICK.register(this::tick);
     }
 
-    private void send(MinecraftServer server, Cue cue) {
-        Minecraft client = Minecraft.getInstance();
-        client.execute(() -> {
-            if (client.getSingleplayerServer() == server && client.player != null) receiver.accept(cue);
-        });
-    }
-
     private void tick(MinecraftServer server) {
-        if (!server.isSingleplayer()) return;
         var level = server.overworld();
         long time = level.getOverworldClockTime();
         if (time < 6000 || time >= 120000) return;
-        ServerPlayer player = null;
-        for (var candidate : level.players()) {
-            if (server.isSingleplayerOwner(candidate.nameAndId())) {
-                player = candidate;
-                break;
-            }
-        }
-        if (player == null || !player.isAlive()) return;
+        var players = level.players().stream().filter(p -> p.isAlive() && !p.isSpectator()).toList();
+        if (players.isEmpty()) return;
 
         var storage = server.getCommandStorage();
         CompoundTag state = storage.get(KEY);
@@ -76,7 +57,7 @@ final class Story {
         if (time >= 14500 && time < 17500 && !state.getBooleanOr("door", false)) {
             mark(server, state, "door", Cue.DOOR);
         }
-        if (player.isSleeping() && time >= 12000) {
+        for (ServerPlayer player : players) if (player.isSleeping() && time >= 12000) {
             long now = level.getGameTime();
             if (now < state.getLongOr("blockedUntil", 0L)) {
                 player.stopSleepInBed(true, true);
@@ -89,7 +70,7 @@ final class Story {
                 mark(server, state, "woken", Cue.WAKE);
             }
         }
-        if (time >= 18000 && time < 19000 && !player.isSleeping()
+        if (time >= 18000 && time < 19000 && players.stream().noneMatch(ServerPlayer::isSleeping)
                 && !state.getBooleanOr("greeting", false) && !state.getBooleanOr("woken", false)) {
             mark(server, state, "greeting", Cue.GREETING);
         }
@@ -99,6 +80,6 @@ final class Story {
     private void mark(MinecraftServer server, CompoundTag state, String key, Cue cue) {
         state.putBoolean(key, true);
         server.getCommandStorage().set(KEY, state.copy());
-        send(server, cue);
+        Link.all(server, "day1/"+cue.name());
     }
 }

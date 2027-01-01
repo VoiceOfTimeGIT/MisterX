@@ -124,12 +124,7 @@ final class Scenes {
             case "father" -> {
                 audio.footsteps(false);
                 sound("incident_6");
-                var rel=mc.player.blockPosition().subtract(door);
-                int floor=rel.getY()>=6?6:rel.getY()<0?-6:0;
-                int x=rel.getX(),z=rel.getZ();
-                var point=Math.abs(x)>4?door.offset(x<0?-4:4,floor,4+8*Math.min(2,z/8))
-                    :door.offset(0,floor,z>10?3:14);
-                var base=Vec3.atBottomCenterOf(point);
+                var base=Encounter.base(mc.player.blockPosition(),door);
                 eyes=base.add(0,2.24,0);
                 father.project(mc,base,220,2);
                 fatherTime=220;
@@ -138,6 +133,14 @@ final class Scenes {
             case "midnight" -> midnight();
             case "peek" -> { peek=12; sound("scratch"); }
             case "lunge" -> { lunge=10; sound("gasp"); }
+            case "caught" -> {
+                sound("chorus");
+                blackout=48;
+                chase=false;
+                hunter.clear();
+                pursuer=null;
+            }
+            case "displaced" -> { blackout=38; father.clear(); gaze=fatherTime=0; }
             case "escape" -> { flash=50; sound("alarm"); }
             case "sorry" -> {
                 Voice.X.say("Вибач...");
@@ -166,38 +169,6 @@ final class Scenes {
         });
     }
 
-    private void consequence(boolean caught) {
-        var server=mc.getSingleplayerServer();
-        if (server==null) return;
-        var id=mc.player.getUUID();
-        var entrance=door;
-        server.execute(()->{
-            var p=server.getPlayerList().getPlayer(id);
-            var level=server.overworld();
-            if (p==null || p.level()!=level || !p.isAlive()) return;
-            if (caught) {
-                var store=server.getCommandStorage();
-                var key=Archive.id("second_day");
-                var data=store.get(key);
-                if (data.getBooleanOr("caught",false)) return;
-                data.putBoolean("caught",true);
-                store.set(key,data);
-                if (!p.isCreative() && !p.isSpectator() && p.getHealth()>1)
-                    p.setHealth(Math.max(1,p.getHealth()-3));
-            } else {
-                for (int dx:new int[]{7,-7,6,-6}) {
-                    var point=entrance.offset(dx,0,4);
-                    if (p.position().distanceTo(Vec3.atBottomCenterOf(point))<5) continue;
-                    if (level.isEmptyBlock(point) && level.isEmptyBlock(point.above())
-                        && level.getBlockState(point.below()).isSolid()) {
-                        p.teleportTo(point.getX()+.5,point.getY(),point.getZ()+.5);
-                        break;
-                    }
-                }
-            }
-        });
-    }
-
     private void stare() {
         Vec3 eye=mc.player.getEyePosition(), delta=eyes.subtract(eye);
         boolean looking=mc.player.getViewVector(1).dot(delta.normalize())>.995 &&
@@ -208,7 +179,7 @@ final class Scenes {
             if (gaze>12) mc.player.setXRot(mc.player.getXRot()+(ticks%2==0?.35f:-.35f));
         }
         if ((!looking && gaze>0) || gaze>=40 || --fatherTime<=0) {
-            if (gaze>=40) { blackout=38; consequence(false); }
+
             gaze=fatherTime=0;
             father.clear();
         }
@@ -226,14 +197,7 @@ final class Scenes {
             flash=35;
         }
         Vec3 delta=mc.player.position().subtract(pursuer);
-        if (delta.length()<1.15) {
-            consequence(true);
-            sound("chorus");
-            blackout=48;
-            chase=false;
-            hunter.clear();
-            pursuer=null;
-        } else {
+        if (delta.length()>.1) {
             pursuer=pursuer.add(delta.normalize().scale(.088));
             hunter.move(pursuer);
         }

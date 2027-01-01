@@ -12,6 +12,9 @@ public final class MisterX implements ModInitializer {
     public void onInitialize() {
         Archive.register();
         Hospital.register();
+        Link.register();
+        new Story();
+        new Campaign();
         LOGGER.info("MisterX initialized");
     }
 }

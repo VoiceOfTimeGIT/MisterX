@@ -44,7 +44,7 @@ public final class Hospital {
 
     static void generate(MinecraftServer server) {
         ServerLevel level = server.overworld();
-        if (!server.isSingleplayer() || level.getGameTime() != 0 || entrance(server).isPresent()) return;
+        if (level.getGameTime() != 0 || entrance(server).isPresent()) return;
         BlockPos spawn = level.getRespawnData().pos();
         var sites = new ArrayList<Site>();
         for (int i = 0; i < 16; i++) {

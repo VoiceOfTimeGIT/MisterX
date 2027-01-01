@@ -26,7 +26,9 @@ if [[ -z "${DISPLAY:-}" && -z "${WAYLAND_DISPLAY:-}" ]]; then
     export SDL_VIDEO_DRIVER=offscreen SDL_VIDEODRIVER=offscreen LIBGL_ALWAYS_SOFTWARE=1 ALSOFT_DRIVERS=null
 fi
 ./gradlew runClient "$@" | tee story.log
-if [[ "$test_class" = HospitalTest || "$test_class" = DayTwoTest || "$test_class" = ArchiveTest ]]; then
+if [[ "$test_class" = CoopTest ]]; then
+    grep -q "COOP_OK" story.log
+elif [[ "$test_class" = HospitalTest || "$test_class" = DayTwoTest || "$test_class" = ArchiveTest ]]; then
     grep -q "HOSPITAL_OK tour" story.log
 else
     grep -q "STORY_OK sleep ending" story.log
