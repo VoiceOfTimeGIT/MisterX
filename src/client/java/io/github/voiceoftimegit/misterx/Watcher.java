@@ -100,6 +100,7 @@ final class Watcher {
     }
 
     void project(Minecraft mc, Vec3 at, int ticks, int role) {
+        if (role==4) { boy(mc,at,ticks); return; }
         appear(mc,at,ticks);
         scripted = true;
         if (role==3) {
@@ -163,5 +164,27 @@ final class Watcher {
         parts.clear();
         scripted = false;
         remaining = gaze = 0;
+    }
+    private void boy(Minecraft mc,Vec3 at,int ticks) {
+        clear();
+        feet=at; remaining=ticks; scripted=true;
+        float yaw=(float)Math.toDegrees(Math.atan2(at.x-mc.player.getX(),mc.player.getZ()-at.z));
+        var face=Blocks.DYED_TERRACOTTA.white();
+        var jacket=Blocks.STAINED_GLASS.blue();
+        for (int side:new int[]{-1,1}) {
+            color(mc,yaw,side*.105f,0,.19f,.55f,.22f,Blocks.CONCRETE.gray());
+            color(mc,yaw,side*.29f,.51f,.15f,.6f,.22f,jacket);
+            color(mc,yaw,side*.29f,.4f,.15f,.12f,.21f,face);
+        }
+        color(mc,yaw,0,.52f,.42f,.59f,.24f,jacket);
+        color(mc,yaw,0,.59f,.13f,.53f,.25f,Blocks.CONCRETE.white());
+        color(mc,yaw,0,1.1f,.45f,.43f,.44f,face);
+        color(mc,yaw,0,1.46f,.48f,.13f,.49f,Blocks.CONCRETE.brown());
+        for (int side:new int[]{-1,1}) color(mc,yaw,side*.103f,1.29f,.065f,.055f,.46f,Blocks.CONCRETE.black());
+        for (var part:parts) part.setGlowingTag(true);
+    }
+    private void color(Minecraft mc,float yaw,float x,float y,float w,float h,float d,net.minecraft.world.level.block.Block block) {
+        part(mc.level,yaw,x,y,w,h,d);
+        ((BlockAccess)parts.getLast()).misterx$block(block.defaultBlockState());
     }
 }

@@ -22,6 +22,7 @@ public final class Archive {
     static final Item PHOTO = item("photo");
     static final Item KING = item("white_king");
     static final Item FAMILY=item("family"), NOTE=item("note"), BLACK=item("black_king");
+    static final Item KEY=item("key"), TAPE=item("tape"), CLASS=item("class_photo"), LETTER=item("letter"), MEMORY=item("memory"), INSIDE=item("inside"), LOCKED=item("locked");
     static Block phone;
     private static final Identifier READ = id("archive");
 
@@ -38,7 +39,7 @@ public final class Archive {
         var phoneKey = ResourceKey.create(Registries.BLOCK, id("phone"));
         phone = Registry.register(BuiltInRegistries.BLOCK, phoneKey, new Telephone(BlockBehaviour.Properties.of()
             .setId(phoneKey).noCollision().noOcclusion().strength(-1,3600000).noLootTable()));
-        for (int i=1; i<=11; i++) {
+        for (int i=1; i<=15; i++) {
             var key = ResourceKey.create(Registries.BLOCK, id("file_"+i));
             var paper = new CarpetBlock(BlockBehaviour.Properties.of().setId(key)
                 .noCollision().noOcclusion().strength(-1, 3600000).noLootTable());

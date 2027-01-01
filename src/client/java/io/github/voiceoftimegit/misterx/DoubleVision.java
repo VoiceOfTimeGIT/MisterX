@@ -30,7 +30,7 @@ final class DoubleVision {
         var skin=remote==null?source.getSkin():remote.getSkin();
         String name=carrier?"НАСТУПНИЙ НОСІЙ":source.getGameProfile().name();
         if (remote!=null) name=remote.getProfile().name();
-        if (source!=self || remote!=null) mc.gui.hud.getChat().addClientSystemMessage(Component.literal("<"+name+"> Відчини."));
+        if (source!=self || remote!=null) mc.gui.hud.getChat().addClientSystemMessage(Component.literal("<"+name+(mc.level.getOverworldClockTime()>=72000?"> Іди за мною. Я дещо знайшов. Віддай мені сироватку.":"> Відчини.")));
         copy=new RemotePlayer(mc.level,new GameProfile(UUID.randomUUID(),name)) {
             @Override public PlayerSkin getSkin() { return skin; }
             @Override public void tick() { setOldPosAndRot(); }

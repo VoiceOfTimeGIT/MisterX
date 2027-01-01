@@ -75,7 +75,7 @@ final class Reader extends Screen {
     }
 
     int pages() {
-        return (lines.size()+ROWS-1)/ROWS + (index == 8 ? 1 : 0);
+        return (lines.size()+ROWS-1)/ROWS + (index == 8 || index == 14 ? 1 : 0);
     }
 
     private boolean turn(int delta) {
@@ -130,6 +130,8 @@ final class Reader extends Screen {
         g.text(font,"ЛІКАРНЯ №29    /    АРХІВ    •    "+(index<9?"0":"")+(index+1),x+72,y+14,red,false);
         g.text(font,title,x+72,y+30,ink,false);
         if (index == 8 && page+1 == pages()) recipe(g,x+72,y+53);
+        else if (index==14 && page+1==pages())
+            g.blit(GuiPipeline.TEXTURED,Archive.id("textures/gui/sketch.png"),x+72,y+50,0,0,208,128,208,128);
         else for (int i=0;i<ROWS && page*ROWS+i<lines.size();i++)
             g.text(font,lines.get(page*ROWS+i),x+72,y+47+i*11,ink,false);
         g.text(font,"<  "+(page+1)+" / "+pages()+"  >     Колесо / клік     Esc",x+72,y+194,red,false);

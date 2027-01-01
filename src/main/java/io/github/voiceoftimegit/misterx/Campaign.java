@@ -32,6 +32,7 @@ final class Campaign {
             return;
         }
         if (door==null || !player.isAlive() || player.isSpectator() || player.level()!=server.overworld()) return;
+        if (key.startsWith("4/") || key.matches("read/1[1-4]")) { FourthDay.answer(server,player,key); return; }
         if (key.matches("read/([0-9]|10)")) {
             int index=Integer.parseInt(key.substring(5));
             var pos=index>=9?ThirdDay.file(door,index):index==8?door.offset(-8,-5,14):door.offset(-12+index%2,7,19+index/2);
@@ -233,8 +234,8 @@ final class Campaign {
         if (!state.equals(old)) store.set(KEY,state.copy());
         boolean guide=!inside && (has(state,"seen")||has(state,"found"));
         if (!second) {
-            goal=ThirdDay.goal(server,p,t,mask,has(state,"crafted"));
-            guide=!inside && (goal.contains("B0") || goal.contains("лікарн"));
+            goal=t>=72000?FourthDay.goal(server,p,t):ThirdDay.goal(server,p,t,mask,has(state,"crafted"));
+            guide=!inside && (t>=72000?goal.contains("лікарні"):goal.contains("B0")||goal.contains("лікарн"));
         }
         int flags=(inside?Link.Status.INSIDE:0)|(guide?Link.Status.GUIDE:0)|(ringing?Link.Status.RING:0)
             |(chase?Link.Status.CHASE:0)|(choice?Link.Status.ANSWERED:0);

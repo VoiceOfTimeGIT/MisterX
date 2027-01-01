@@ -27,6 +27,12 @@ final class SecondDay {
         });
         UseItemCallback.EVENT.register((player,level,hand) -> {
             var held=player.getItemInHand(hand);
+            var mode=FourthScreen.paper(held.getItem());
+            if (mode!=null && level.isClientSide()) {
+                Minecraft.getInstance().gui.setScreen(new FourthScreen(mode));
+                if (mode.equals("letter")) scenes.fourth("look",BlockPos.ZERO);
+                return InteractionResult.SUCCESS;
+            }
             if (level.isClientSide() && (held.is(Archive.FAMILY)||held.is(Archive.NOTE))) {
                 Minecraft.getInstance().gui.setScreen(new FamilyPhoto(held.is(Archive.NOTE),scenes::scare));
                 return InteractionResult.SUCCESS;
@@ -44,7 +50,7 @@ final class SecondDay {
                 return InteractionResult.SUCCESS;
             }
             if (pos.getX()>=-14 && pos.getX()<=-11 && pos.getZ()>=18 && pos.getZ()<=21
-                && pos.getY()>=0 && pos.getY()<=1 && !answered && level.getOverworldClockTime()>=24000) {
+                && pos.getY()>=0 && pos.getY()<=1 && !answered && level.getOverworldClockTime()>=24000 && level.getOverworldClockTime()<72000) {
                 Minecraft.getInstance().gui.setScreen(new ClueScreen(door,true,SecondDay::answer));
                 return InteractionResult.SUCCESS;
             }
@@ -60,6 +66,7 @@ final class SecondDay {
     }
 
     void event(Link.Event event) {
+        if (event.name().startsWith("4/")) { scenes.fourth(event.name().substring(2),event.door()); return; }
         if (event.name().startsWith("3/")) { scenes.third(event.name().substring(2),event.door()); return; }
         if (event.name().equals("hide")) {
             door=null;

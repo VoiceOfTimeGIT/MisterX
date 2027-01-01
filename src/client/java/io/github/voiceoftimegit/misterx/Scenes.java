@@ -32,6 +32,7 @@ final class Scenes {
 
     void reset() {
         queue.clear();
+        resetFourth();
         resetThird();
         child.clear(); mother.clear(); father.clear(); hunter.clear();
         door=null;
@@ -155,6 +156,7 @@ final class Scenes {
 
     private void midnight() {
         queue.clear();
+        resetFourth();
         resetThird();
         fatherTime=gaze=0;
         father.clear();
@@ -211,6 +213,7 @@ final class Scenes {
         if (door==null || mc.player==null || mc.level==null || mc.isPaused()) return;
         ticks++;
         tickThird();
+        tickFourth();
         typed++;
         if (SecondDay.glitch>0) SecondDay.glitch--;
         if (SecondDay.frozen>0) SecondDay.frozen--;
@@ -267,6 +270,7 @@ final class Scenes {
             g.text(mc.font,text,(w-mc.font.width(text))/2,h/3,0xffebdfcf);
         }
         drawThird(g,w,h);
+        drawFourth(g,w,h);
         String display=lie>0?"Знищ рецепт сироватки":objective;
         if (display.isEmpty()) return;
         String[] lines=display.split("\n");
@@ -478,6 +482,245 @@ final class Scenes {
                     }
                 }
             }
+        }
+    }
+    private int control,effort,heading,fade,transfer,aid,sickness,risk,flight,shock;
+    private String caption="";
+    private BlockPos campus;
+    private Vec3 circle,enemy;
+    private boolean victim, female, escaping;
+
+    private final Watcher spirit=new Watcher();
+    private Vec3 spiritAt;
+    private final Watcher[] pupils={new Watcher(),new Watcher(),new Watcher()};
+    private void resetFourth() {
+        control=effort=heading=fade=transfer=aid=sickness=risk=flight=shock=0;
+        campus=null; circle=enemy=null; escaping=false;
+        spirit.clear(); spiritAt=null;
+        for (var pupil:pupils) pupil.clear();
+    }
+    private void banner(String text,int duration) { caption=text; heading=duration; }
+    private void heartbeat() {
+        mc.getSoundManager().play(new net.minecraft.client.resources.sounds.SimpleSoundInstance(Archive.id("pulse"),
+            net.minecraft.sounds.SoundSource.PLAYERS,.7f,1,net.minecraft.util.RandomSource.create(),false,0,
+            net.minecraft.client.resources.sounds.SoundInstance.Attenuation.NONE,0,0,0,true));
+    }
+    private void trio() {
+        blackout=20;
+        child.project(mc,ahead(-3,0),105,0);
+        mother.project(mc,ahead(-4,-1),105,1);
+        father.project(mc,ahead(-4,1),105,2);
+    }
+    void fourth(String cue,BlockPos at) {
+        switch (cue) {
+            case "morning" -> {
+                audio.quiet(1200);
+                for (int i=0;i<20;i++) later(i*60+1,this::heartbeat);
+                Voice.X.say("Ти ще пам’ятаєш своє ім’я?");
+                later(65,()->Voice.X.say("Вони вже почали."));
+                later(120,()->Voice.X.say("У мене залишилося зовсім мало часу."));
+            }
+            case "symptoms" -> {
+                risk=at.getX(); sickness=95;
+                Reader.sound("distant_whisper",ahead(-2,0));
+                if (risk>=25) audio.footsteps(false);
+                if (risk>=50) { carrier=90; child.project(mc,ahead(6,0),60,0); }
+                if (risk>=75) { doubleVision.start(mc,ahead(5,0),false); Voice.M.say("Він уже пішов."); sound("distorted_echo"); }
+            }
+            case "box" -> { sound("knock"); Voice.O.say("Забери посилку. "+at.getX()+" / "+at.getY()+" / "+at.getZ()); }
+            case "look" -> {
+                Reader.sound("look",ahead(-2,0));
+                Voice.O.say("Подивись на мене.");
+                father.project(mc,ahead(-15,0),280,2);
+            }
+            case "return" -> {
+                Voice.X.say("Звідки в тебе цей ключ?");
+                later(65,()->Voice.X.say("Я думав, лікар знищив його..."));
+                later(120,()->Voice.X.say("Тобі доведеться повернутися туди востаннє."));
+            }
+            case "locked" -> banner("Потрібен ключ B07",70);
+            case "diary" -> Voice.X.say("Подивись у мій щоденник. Зіграєш зі мною ще раз?");
+            case "enter" -> { blackout=18; sound("slam"); banner("B07  /  НЕ ВХОДИТИ",95); }
+            case "read" -> sound("tension");
+            case "needTape" -> banner("Забери касету з коробки",80);
+            case "audio" -> { sound("tape"); later(598,this::trio); }
+            case "chess" -> mc.gui.setScreen(new FourthScreen("chess"));
+            case "thanks" -> {
+                Voice.X.say("Ти справді захотів зі мною зіграти?");
+                later(60,()->Voice.X.say("Навіть після всього, що я зробив?.."));
+                later(125,()->Voice.X.say("Дякую."));
+            }
+            case "chase" -> {
+                Voice.M.say("ЩО ТИ ЙОМУ СКАЗАВ?!");
+                later(32,()->Voice.O.say("Поклади це на місце."));
+                later(65,()->Voice.X.say("БІЖИ! До ліфта в кінці коридору!"));
+                flight=1; escaping=true;
+            }
+            case "out" -> { blackout=15; if (escaping) Voice.X.say("Вихід нагорі. Не озирайся!"); }
+            case "outside" -> { escaping=false; flight=0; mother.clear(); father.clear(); audio.quiet(45); }
+            case "night" -> banner("ЧЕТВЕРТА НІЧ  •  До перенесення одна доба",140);
+            case "inside" -> {
+                imitate("block.chest.open",ahead(-2,0));
+                later(38,()->audio.footsteps(false));
+                later(78,()->sound("scratch"));
+                later(118,()->sound("cry"));
+                later(175,()->Reader.sound("lies",ahead(-1,0)));
+                later(226,()->sound("incident_2"));
+            }
+            case "control" -> {
+                control=150; effort=0;
+                father.project(mc,ahead(9,4),147,2);
+                Voice.O.say("Тепер слухай мене.");
+                later(38,()->Voice.O.say("Зроби крок уперед."));
+            }
+            case "bar" -> effort=at.getX();
+            case "safe","fail" -> { control=0; father.clear(); if (cue.equals("fail")) { female=false; shock=16; blackout=32; sound("gasp"); } else sound("fold"); }
+            case "fake" -> {
+                doubleVision.start(mc,ahead(5,0),false);
+                if (mc.player.connection.getOnlinePlayers().size()==1)
+                    mc.gui.hud.getChat().addClientSystemMessage(Component.literal("<"+mc.player.getGameProfile().name()+"> Я вже проходив це. Не використовуй сироватку. Він обманює тебе."));
+            }
+            case "school" -> {
+                flight=0; escaping=false;
+                campus=at; blackout=32; doubleVision.clear(); sound("slam");
+                banner("ШКОЛА  /  Знайди три спогади",120);
+            }
+            case "scene0","scene1","scene2" -> {
+                campus=at;
+                int n=cue.charAt(5)-'0';
+                var b=Vec3.atBottomCenterOf(campus.offset(MemoryRooms.STOPS[n]));
+                if (n==1) {
+                    sound("knock"); later(30,()->sound("trip"));
+                    later(70,()->{ sound("incident_4"); banner("МАМА ВСЕ ВИРІШИТЬ",100); });
+                    Voice.X.say("Я тоді навіть не зрозумів, що зробив не так.");
+                } else {
+                    sound("classroom");
+                    for (int i=0;i<3;i++) pupils[i].project(mc,b.add(-3+i*2,0,1.6),115,3);
+                    child.project(mc,b.add(-3,0,-2),115,3);
+                    if (n==0) Voice.X.say("Я просто хотів, щоб мене покликали.");
+                    else {
+                        Voice.X.say("Вони сміються з мене... Чому вони знову сміються з мене?");
+                        for (int i=1;i<80;i++) {
+                            int offset=i;
+                            later(i,()->child.move(b.add(-3+.09*Math.sin(offset*2),0,-2)));
+                        }
+                        later(72,()->{
+                            for (int i=0;i<3;i++) pupils[i].project(mc,b.add(-3+i*2,0,1.6),50,0);
+                        });
+                        later(84,()->{ blackout=17; sound("slam"); });
+                    }
+                }
+            }
+            case "office" -> { campus=at; Voice.O.say("Я пам’ятаю кожного, хто був у цій кімнаті. Вони теж думали, що можуть мені відмовити. Дивись мені в очі."); }
+            case "position" -> {
+                father.project(mc,Vec3.atBottomCenterOf(at),220,2);
+                hunter.project(mc,Vec3.atBottomCenterOf(at.south()),90,2);
+            }
+            case "caughtEye" -> { female=false; shock=15; blackout=30; sound("gasp"); }
+            case "run" -> { hunter.clear(); flight=1; Voice.X.say("Ключ у нас! До виходу!"); }
+            case "boy" -> {
+                campus=at;
+                flight=0; father.clear(); mother.clear();
+                child.clear();
+                spiritAt=ahead(1.9,0);
+                spirit.project(mc,spiritAt,340,4);
+                Voice.X.say("Я знаю, що ти боїшся мене. Я теж себе боюся.");
+                later(78,()->{ if (campus!=null) Voice.X.say("Завтра вони спробують забрати твоє тіло."); });
+                later(145,()->{ if (campus!=null) Voice.X.say("Якщо я перестану себе контролювати... Пообіцяй, що зупиниш мене."); });
+                later(200,()->{ if (campus!=null) mc.gui.setScreen(new FourthScreen("dialog")); });
+            }
+            case "reject" -> { sound("chorus"); lunge=14; }
+            case "home" -> { spirit.clear(); spiritAt=null; hunter.clear(); if (mc.gui.screen() instanceof FourthScreen screen) screen.onClose(); campus=null; flight=0; child.clear(); mother.clear(); father.clear(); blackout=25; }
+            case "target","help" -> {
+                victim=cue.equals("target"); transfer=1; circle=Vec3.atBottomCenterOf(at);
+                Voice.M.say("Навіщо чекати до завтра?");
+                later(65,()->Voice.O.say("Він уже майже готовий."));
+                later(241,()->{ Voice.X.say("Я СКАЗАВ НЕ ЧІПАТИ ЙОГО!"); sound("slam"); fade=16; });
+                later(258,()->audio.quiet(90));
+            }
+            case "aid" -> aid=35;
+            case "warning" -> {
+                imitate("entity.lightning_bolt.thunder",ahead(7,0));
+                Voice.X.say("Я більше не зможу їх стримувати.");
+                later(75,()->Voice.X.say("Коли сонце зайде наступного разу, все закінчиться."));
+                later(155,()->Voice.X.say("Візьми із собою сироватку. І, будь ласка... Не забудь мене."));
+            }
+            case "last" -> banner("ДЕНЬ 5  /  ОСТАННІЙ ДЕНЬ",155);
+        }
+    }
+    private void tickFourth() {
+
+        if (heading>0) heading--;
+        if (fade>0) fade--;
+        if (aid>0) aid--;
+        if (shock>0) shock--;
+        spirit.tick(mc);
+        if (spiritAt!=null && ticks%2==0) {
+            mc.level.addParticle(net.minecraft.core.particles.ParticleTypes.SOUL_FIRE_FLAME,
+                spiritAt.x+Math.cos(ticks)*.36,spiritAt.y+Math.random()*1.45,spiritAt.z+Math.sin(ticks)*.25,0,.008,0);
+        }
+        for (var pupil:pupils) pupil.tick(mc);
+        if (control>0) {
+            if (--control>110) mc.player.setYRot(mc.player.getYRot()-.6f);
+        }
+        if (sickness>0) {
+            sickness--;
+            if (risk>=25) mc.player.setXRot(mc.player.getXRot()+(sickness%2==0?.12f:-.12f));
+            if (risk==100 && sickness<18) mc.player.setYRot(mc.player.getYRot()+2);
+        }
+        if (flight>0) {
+            if (flight%110==1) {
+                enemy=ahead(-5,0);
+                mother.clear(); father.clear();
+                boolean m=flight%220==1;
+                (m?mother:father).project(mc,enemy,110,m?1:2);
+                sound("siren");
+            }
+            if (flight==42) { female=true; shock=13; sound("scratch"); }
+            if (flight==153) { female=false; shock=16; sound("gasp"); }
+            if (flight==86) Voice.M.say("Вихід праворуч. Залишайся тут.");
+            enemy=enemy.add(mc.player.position().subtract(enemy).normalize().scale(.074));
+            mother.move(enemy); father.move(enemy);
+            if (enemy.distanceTo(mc.player.position())<.8) { scare(); enemy=ahead(-7,0); }
+            if (++flight>1100) flight=0;
+        }
+        if (transfer>0) {
+            if (victim) circle=mc.player.position();
+            for (int i=0;i<10;i++) {
+                double a=transfer*.09+i*.6283;
+                mc.level.addParticle(net.minecraft.core.particles.ParticleTypes.SMOKE,circle.x+2*Math.cos(a),circle.y+.12,circle.z+2*Math.sin(a),0,.025,0);
+            }
+            if (transfer%28==1 || transfer%Math.max(28,40-transfer/16)==0) heartbeat();
+            if (victim && transfer>70) {
+                SecondDay.glitch=4;
+                carrier=155-transfer/2;
+                mc.player.setXRot(mc.player.getXRot()+(transfer%2==0?.42f:-.42f));
+            }
+            if (++transfer>242) { transfer=0; carrier=0; }
+        }
+    }
+    private void drawFourth(GuiGraphicsExtractor g,int w,int h) {
+        if (flight>0) g.fill(0,0,w,h,flight%30<15?0x6ab10000:0x35b10000);
+        if (shock>0) {
+            int size=h+Math.max(0,16-shock)*h/45;
+            g.fill(0,0,w,h,0xee000000);
+            g.blit(GuiPipeline.TEXTURED,Archive.id("textures/gui/parents.png"),(w-size)/2,h/2-size*3/5,
+                female?0:size,0,size,size*3/2,size*2,size*3/2);
+        }
+        if (fade>0) g.fill(0,0,w,h,0xfaffffff);
+        String label=heading>0?caption:"";
+        if (control>0) label="Утримуй Shift • опір";
+        if (transfer>0) label=victim?"ПЕРЕНЕСЕННЯ СВІДОМОСТІ":"Утримуй Shift біля носія";
+        int progress=transfer>0?Math.min(99,transfer/2):Math.min(100,effort);
+        if (transfer>0||control>0) {
+            g.fill(w/2-101,h/2+20,w/2+101,h/2+29,0xdd171117);
+            g.fill(w/2-100,h/2+21,w/2-100+progress*2,h/2+28,aid>0?0xff79dcff:0xffb44242);
+            label+="  "+progress+"%";
+        }
+        if (!label.isEmpty()) {
+            int x=(w-mc.font.width(label))/2;
+            g.fill(x-8,h/2-14,w-x+8,h/2+9,0xd50e090d);
+            g.text(mc.font,label,x,h/2-7,0xffffded0);
         }
     }
 }

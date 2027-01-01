@@ -47,6 +47,10 @@ public class CoopTest implements FabricClientGameTest {
         mark("third");
         c.waitFor(mc->chat(mc,"Твоє."),3000);
         mark("carrier");
+        c.waitFor(mc->chat(mc,"своє ім’я"),1800);
+        mark("day4");
+        c.waitFor(mc->chat(mc,"НЕ ЧІПАТИ"),3000);
+        mark("fourth");
         c.waitFor(mc->Files.exists(dir.resolve("passed")),1800);
         c.runOnClient(mc->mc.disconnect(new TitleScreen(),false));
         c.waitFor(mc->mc.getConnection()==null,300);
@@ -153,8 +157,80 @@ public class CoopTest implements FabricClientGameTest {
                 var data=s.getCommandStorage().get(ThirdDay.KEY);
                 if (host.toString().equals(data.getStringOr("carrier",""))) throw new AssertionError("selection");
             });
+            time.accept(72000);
+            c.waitFor(mc->Files.exists(dir.resolve("day4")),1200);
+            time.accept(83999);
+            c.waitTicks(25);
+            server.runOnServer(s->{
+                var clock=s.clockManager().getInstance(s.registryAccess().get(WorldClocks.OVERWORLD).orElseThrow());
+                if (!clock.isPaused()) throw new AssertionError("B07 extension");
+            });
+            time.accept(86500);
+            c.runOnClient(mc->mc.options.keyShift.setDown(true));
+            c.waitTicks(165);
+            c.runOnClient(mc->mc.options.keyShift.setDown(false));
+            server.runOnServer(s->{
+                var d=s.getCommandStorage().get(FourthDay.KEY);
+                var data=s.getCommandStorage().get(ThirdDay.KEY);
+                if (!d.contains("resisted/"+host) || ThirdDay.infection(data,s.getPlayerList().getPlayer(host))!=15)
+                    throw new AssertionError("Shift resistance");
+            });
+            mark("resist");
+            time.accept(90000);
+            c.waitTicks(70);
+            server.runOnServer(s->{
+                var store=s.getCommandStorage();
+                var state=store.get(FourthDay.KEY);
+                var school=net.minecraft.core.BlockPos.of(state.getLongOr("school",0));
+                var players=s.overworld().players();
+                int i=0;
+                for (var tile:MemoryRooms.STOPS) {
+                    var p=players.get(i++%2);
+                    var point=school.offset(tile);
+                    p.teleportTo(point.getX()+.5,school.getY(),point.getZ()-1.5);
+                    interact(p,point);
+                }
+                if (!store.get(FourthDay.KEY).contains("escape")) throw new AssertionError("shared memories");
+                for (var p:players) {
+                    p.teleportTo(school.getX()+.5,school.getY(),school.getZ()+3.5);
+                    interact(p,school.offset(MemoryRooms.EXIT));
+                }
+                FourthDay.answer(s,s.getPlayerList().getPlayer(host),"4/0");
+            });
+            c.waitTicks(20);
+            server.runOnServer(s->{
+                var clock=s.clockManager().getInstance(s.registryAccess().get(WorldClocks.OVERWORLD).orElseThrow());
+                if (!clock.isPaused()) throw new AssertionError("school resumed too early");
+                for (var p:s.overworld().players()) if (!p.getUUID().equals(host)) FourthDay.answer(s,p,"4/2");
+            });
+            c.waitTicks(25);
+            server.runOnServer(s->{
+                var d=s.getCommandStorage().get(FourthDay.KEY);
+                if (!d.contains("done")) throw new AssertionError("return");
+                for (var p:s.overworld().players()) if (d.getIntOr("trust/"+p.getUUID(),0)!=(p.getUUID().equals(host)?1:-1))
+                    throw new AssertionError("individual dialogs");
+            });
+            mark("school");
+            c.runOnClient(mc->mc.options.keyShift.setDown(true));
+            time.accept(94000);
+            c.waitFor(mc->Files.exists(dir.resolve("fourth")),1800);
+            c.runOnClient(mc->mc.options.keyShift.setDown(false));
+            server.runOnServer(s->{
+                if (!s.getCommandStorage().get(FourthDay.KEY).contains("aid/"+host)) throw new AssertionError("assistance");
+            });
+            mark("aid");
+            server.runOnServer(s->{
+                if (!s.getCommandStorage().get(FourthDay.KEY).getStringOr("target","").equals(
+                    s.getCommandStorage().get(ThirdDay.KEY).getStringOr("carrier","?"))) throw new AssertionError("carrier changed");
+            });
             mark("passed");
             c.waitFor(mc->Files.exists(dir.resolve("finished")),600);
         }
+    }
+
+    private void interact(net.minecraft.server.level.ServerPlayer p,net.minecraft.core.BlockPos point) {
+        net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.invoker().interact(p,p.level(),
+            net.minecraft.world.InteractionHand.MAIN_HAND,new net.minecraft.world.phys.BlockHitResult(
+                net.minecraft.world.phys.Vec3.atCenterOf(point),net.minecraft.core.Direction.UP,point,false));
     }
 }

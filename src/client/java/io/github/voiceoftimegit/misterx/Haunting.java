@@ -141,7 +141,7 @@ final class Haunting implements SoundEventListener {
         grounded = mc.player.onGround();
         if (silence > 0) {
             silence--;
-            gain(Math.max(0, (silence-190)/50f));
+            gain(0);
             if (silence == 0) {
                 gain(1);
                 footsteps(false);

@@ -177,6 +177,7 @@ final class ThirdDay {
         if (k.door.equals(touched.remove(p)) && state.getBlock() instanceof DoorBlock && state.getValue(DoorBlock.OPEN)) {
             knocks.remove(p);
             infect(data,p,15);
+            data.putBoolean("opened/"+p.getUUID(),true);
             if (!p.isCreative()) p.setHealth(Math.max(1,p.getHealth()-2));
             send(p,"opened",k.door);
         } else if (now-k.start>=400) {

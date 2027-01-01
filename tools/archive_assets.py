@@ -60,7 +60,7 @@ for name, label in names.items():
         d.line((14,15,18,15),'white')
     icon.save(base/f'textures/item/{name}.png')
 
-for n, symbol in enumerate(['X','♚','III','04','05','REC','M/O','X','X-29','М','О'],1):
+for n, symbol in enumerate(['X','♚','III','04','05','REC','M/O','X','X-29','М','О','МО','III','X','♟'],1):
     key = f'file_{n}'
     lang['block.misterx.'+key] = f'Документ №{n}'
     save(base/f'blockstates/{key}.json', {'variants':{'':{'model':'misterx:block/'+key}}})
@@ -71,7 +71,7 @@ for n, symbol in enumerate(['X','♚','III','04','05','REC','M/O','X','X-29','М
     save(base/f'models/block/{key}.json',dict(textures=dict(particle=texture,page=texture),
          elements=[{'from':[2,0,3],'to':[14,0.65,13],'faces':faces}]))
     red = '#882e23'
-    accent = [red,'#493a2f','#425c44','#4e555c','#856338','#444141',red,red,'#146566','#60365e','#78262a'][n-1]
+    accent = [red,'#493a2f','#425c44','#4e555c','#856338','#444141',red,red,'#146566','#60365e','#78262a',red,'#443747','#156271','#275890'][n-1]
     paper = Image.new('RGB',(32,32),accent)
     d = ImageDraw.Draw(paper)
     d.rectangle((2,1,30,29),'#e4d3a9')
@@ -134,3 +134,22 @@ save(recipe,dict(type='minecraft:crafting_shaped',pattern=['RIR','GSG','VFV'],
     key=dict(R='minecraft:redstone',I='misterx:injector',G='minecraft:gold_ingot',
              S='misterx:stabilizer',V='minecraft:glass',F='minecraft:iron_ingot'),
     result=dict(id='misterx:serum')))
+
+# A school notebook sketch, drawn for the final diary page.
+sketch=Image.new('RGBA',(208,128))
+pen=ImageDraw.Draw(sketch)
+ink='#224973'
+for row in range(8):
+    for col in range(8):
+        x,y=72+col*8,53+row*7
+        pen.rectangle((x,y,x+8,y+7),fill=ink if (row+col)%2 else None,outline=ink)
+for x,side in [(37,1),(171,-1)]:
+    pen.ellipse((x-13,21,x+13,48),outline=ink,width=2)
+    for dx in (-5,5):
+        pen.ellipse((x+dx,30,x+dx+2,33),ink)
+    pen.arc((x-6,31,x+7,42),0,180,ink,width=2)
+    pen.line([(x,48),(x,85),(x-15,113)],ink,2)
+    pen.line([(x,85),(x+15,109)],ink,2)
+    pen.line([(x-19*side,75),(x,59),(x+30*side,60)],ink,2)
+pen.text((104,19),'МИ ДРУЗІ',ink,font(12),anchor='mm')
+sketch.save(base/'textures/gui/sketch.png')

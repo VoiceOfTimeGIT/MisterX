@@ -163,5 +163,30 @@
     "sounds": [
       "misterx:cry"
     ]
+  },
+  "tape": {
+    "sounds": [
+      "misterx:tape"
+    ]
+  },
+  "look": {
+    "sounds": [
+      "misterx:look"
+    ]
+  },
+  "classroom": {
+    "sounds": [
+      "misterx:classroom"
+    ]
+  },
+  "trip": {
+    "sounds": [
+      "misterx:trip"
+    ]
+  },
+  "siren": {
+    "sounds": [
+      "misterx:siren"
+    ]
   }
 }
